@@ -4,6 +4,7 @@ import {
   GetPopularTvQueryParams,
   GetTopRatedTvQueryParams,
   GetAiringTodayTvQueryParams,
+  GetArabicTvQueryParams,
   DiscoverTvQueryParams,
   GetTvDetailsParams,
   GetTvSeasonParams,
@@ -11,6 +12,7 @@ import {
   GetPopularTvResponse,
   GetTopRatedTvResponse,
   GetAiringTodayTvResponse,
+  GetArabicTvResponse,
   GetTvGenresResponse,
   DiscoverTvResponse,
   GetTvDetailsResponse,
@@ -79,6 +81,25 @@ router.get("/tv/airing-today", async (req, res): Promise<void> => {
   });
   res.json(
     GetAiringTodayTvResponse.parse({
+      page: data.page,
+      totalPages: data.total_pages,
+      totalResults: data.total_results,
+      results: data.results.map(mapTv),
+    }),
+  );
+});
+
+router.get("/tv/arabic", async (req, res): Promise<void> => {
+  const q = GetArabicTvQueryParams.parse(req.query);
+  const data = await tmdb<TmdbPaged<TmdbTv>>("/discover/tv", {
+    page: q.page,
+    with_original_language: "ar",
+    sort_by: "popularity.desc",
+    include_adult: "false",
+    "vote_count.gte": 5,
+  });
+  res.json(
+    GetArabicTvResponse.parse({
       page: data.page,
       totalPages: data.total_pages,
       totalResults: data.total_results,

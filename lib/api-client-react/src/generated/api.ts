@@ -16,9 +16,12 @@ import type {
 import type {
   DiscoverMoviesParams,
   DiscoverTvParams,
+  DownloadList,
   FootballFeed,
   GenreList,
   GetAiringTodayTvParams,
+  GetArabicMoviesParams,
+  GetArabicTvParams,
   GetPopularMoviesParams,
   GetPopularTvParams,
   GetTopRatedMoviesParams,
@@ -744,6 +747,100 @@ export function useDiscoverMovies<
 }
 
 /**
+ * @summary Arabic-language original movies
+ */
+export const getGetArabicMoviesUrl = (params?: GetArabicMoviesParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/movies/arabic?${stringifiedParams}`
+    : `/api/movies/arabic`;
+};
+
+export const getArabicMovies = async (
+  params?: GetArabicMoviesParams,
+  options?: RequestInit,
+): Promise<MovieList> => {
+  return customFetch<MovieList>(getGetArabicMoviesUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetArabicMoviesQueryKey = (params?: GetArabicMoviesParams) => {
+  return [`/api/movies/arabic`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetArabicMoviesQueryOptions = <
+  TData = Awaited<ReturnType<typeof getArabicMovies>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetArabicMoviesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getArabicMovies>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetArabicMoviesQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getArabicMovies>>> = ({
+    signal,
+  }) => getArabicMovies(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getArabicMovies>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetArabicMoviesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getArabicMovies>>
+>;
+export type GetArabicMoviesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Arabic-language original movies
+ */
+
+export function useGetArabicMovies<
+  TData = Awaited<ReturnType<typeof getArabicMovies>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetArabicMoviesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getArabicMovies>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetArabicMoviesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
  * @summary Movie details
  */
 export const getGetMovieDetailsUrl = (id: number) => {
@@ -822,6 +919,93 @@ export function useGetMovieDetails<
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetMovieDetailsQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Available downloads (torrents) for a movie via YTS
+ */
+export const getGetMovieDownloadsUrl = (id: number) => {
+  return `/api/movies/${id}/downloads`;
+};
+
+export const getMovieDownloads = async (
+  id: number,
+  options?: RequestInit,
+): Promise<DownloadList> => {
+  return customFetch<DownloadList>(getGetMovieDownloadsUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetMovieDownloadsQueryKey = (id: number) => {
+  return [`/api/movies/${id}/downloads`] as const;
+};
+
+export const getGetMovieDownloadsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getMovieDownloads>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getMovieDownloads>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetMovieDownloadsQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getMovieDownloads>>
+  > = ({ signal }) => getMovieDownloads(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getMovieDownloads>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetMovieDownloadsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getMovieDownloads>>
+>;
+export type GetMovieDownloadsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Available downloads (torrents) for a movie via YTS
+ */
+
+export function useGetMovieDownloads<
+  TData = Awaited<ReturnType<typeof getMovieDownloads>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getMovieDownloads>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetMovieDownloadsQueryOptions(id, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;
@@ -1370,6 +1554,100 @@ export function useDiscoverTv<
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getDiscoverTvQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Arabic-language original TV shows
+ */
+export const getGetArabicTvUrl = (params?: GetArabicTvParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/tv/arabic?${stringifiedParams}`
+    : `/api/tv/arabic`;
+};
+
+export const getArabicTv = async (
+  params?: GetArabicTvParams,
+  options?: RequestInit,
+): Promise<TvList> => {
+  return customFetch<TvList>(getGetArabicTvUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetArabicTvQueryKey = (params?: GetArabicTvParams) => {
+  return [`/api/tv/arabic`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetArabicTvQueryOptions = <
+  TData = Awaited<ReturnType<typeof getArabicTv>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetArabicTvParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getArabicTv>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetArabicTvQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getArabicTv>>> = ({
+    signal,
+  }) => getArabicTv(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getArabicTv>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetArabicTvQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getArabicTv>>
+>;
+export type GetArabicTvQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Arabic-language original TV shows
+ */
+
+export function useGetArabicTv<
+  TData = Awaited<ReturnType<typeof getArabicTv>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetArabicTvParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getArabicTv>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetArabicTvQueryOptions(params, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

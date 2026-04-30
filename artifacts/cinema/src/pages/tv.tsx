@@ -12,10 +12,11 @@ import {
   useGetAiringTodayTv,
   useGetTvGenres,
   useDiscoverTv,
+  useGetArabicTv,
 } from "@workspace/api-client-react";
 
 export default function TvSeries() {
-  const [tab, setTab] = useState("popular");
+  const [tab, setTab] = useState("arabic");
   const [page, setPage] = useState(1);
   const [genreId, setGenreId] = useState<string>("all");
   const [year, setYear] = useState<string>("all");
@@ -27,20 +28,22 @@ export default function TvSeries() {
 
   const isDiscover = tab === "discover";
 
-  const popularQuery = useGetPopularTv({ page }, { query: { enabled: tab === "popular" } });
-  const trendingQuery = useGetTrendingTv({ page }, { query: { enabled: tab === "trending" } });
-  const topRatedQuery = useGetTopRatedTv({ page }, { query: { enabled: tab === "top-rated" } });
-  const airingTodayQuery = useGetAiringTodayTv({ page }, { query: { enabled: tab === "airing-today" } });
+  const arabicQuery = useGetArabicTv({ page }, { query: { enabled: tab === "arabic", queryKey: ["/api/tv/arabic", page] as any } });
+  const popularQuery = useGetPopularTv({ page }, { query: { enabled: tab === "popular", queryKey: ["/api/tv/popular", page] as any } });
+  const trendingQuery = useGetTrendingTv({ page }, { query: { enabled: tab === "trending", queryKey: ["/api/tv/trending", page] as any } });
+  const topRatedQuery = useGetTopRatedTv({ page }, { query: { enabled: tab === "top-rated", queryKey: ["/api/tv/top-rated", page] as any } });
+  const airingTodayQuery = useGetAiringTodayTv({ page }, { query: { enabled: tab === "airing-today", queryKey: ["/api/tv/airing-today", page] as any } });
   const discoverQuery = useDiscoverTv(
     { 
       page, 
       genreId: genreId !== "all" ? Number(genreId) : undefined, 
       year: year !== "all" ? Number(year) : undefined 
     },
-    { query: { enabled: isDiscover } }
+    { query: { enabled: isDiscover, queryKey: ["/api/tv/discover", page, genreId, year] as any } }
   );
 
   const activeQuery = 
+    tab === "arabic" ? arabicQuery :
     tab === "popular" ? popularQuery :
     tab === "trending" ? trendingQuery :
     tab === "top-rated" ? topRatedQuery :
@@ -104,6 +107,7 @@ export default function TvSeries() {
 
         <Tabs value={tab} onValueChange={handleTabChange} className="w-full">
           <TabsList className="w-full md:w-auto flex overflow-x-auto bg-transparent border-b border-white/10 rounded-none h-auto p-0 justify-start gap-6 hide-scrollbar mb-8">
+            <TabsTrigger value="arabic" className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-0 pb-3 pt-2 text-base data-[state=active]:text-primary text-white/60">عربية</TabsTrigger>
             <TabsTrigger value="popular" className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-0 pb-3 pt-2 text-base data-[state=active]:text-primary text-white/60">شائعة</TabsTrigger>
             <TabsTrigger value="trending" className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-0 pb-3 pt-2 text-base data-[state=active]:text-primary text-white/60">ترند</TabsTrigger>
             <TabsTrigger value="top-rated" className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-0 pb-3 pt-2 text-base data-[state=active]:text-primary text-white/60">الأعلى تقييماً</TabsTrigger>

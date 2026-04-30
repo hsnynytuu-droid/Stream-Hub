@@ -8,6 +8,8 @@
 
 export * from "./discoverMoviesParams";
 export * from "./discoverTvParams";
+export * from "./downloadList";
+export * from "./downloadOption";
 export * from "./embedSource";
 export * from "./episode";
 export * from "./footballFeed";
@@ -15,6 +17,8 @@ export * from "./footballMatch";
 export * from "./genre";
 export * from "./genreList";
 export * from "./getAiringTodayTvParams";
+export * from "./getArabicMoviesParams";
+export * from "./getArabicTvParams";
 export * from "./getPopularMoviesParams";
 export * from "./getPopularTvParams";
 export * from "./getTopRatedMoviesParams";

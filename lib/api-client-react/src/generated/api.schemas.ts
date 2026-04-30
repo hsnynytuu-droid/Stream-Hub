@@ -154,7 +154,28 @@ export interface HomePayload {
   trendingTv: TvShow[];
   popularTv: TvShow[];
   topRatedTv: TvShow[];
+  arabicMovies: Movie[];
+  arabicTv: TvShow[];
   liveFootballCount: number;
+}
+
+export interface DownloadOption {
+  quality: string;
+  type: string;
+  sizeBytes: number;
+  sizeText: string;
+  magnet: string;
+  torrentUrl?: string | null;
+  seeds?: number | null;
+  peers?: number | null;
+}
+
+export interface DownloadList {
+  available: boolean;
+  title?: string | null;
+  year?: number | null;
+  options: DownloadOption[];
+  message?: string | null;
 }
 
 export interface FootballMatch {
@@ -213,6 +234,13 @@ export type DiscoverMoviesParams = {
   page?: PageParamParameter;
 };
 
+export type GetArabicMoviesParams = {
+  /**
+   * @minimum 1
+   */
+  page?: PageParamParameter;
+};
+
 export type GetTrendingTvParams = {
   /**
    * @minimum 1
@@ -245,6 +273,13 @@ export type DiscoverTvParams = {
   genreId?: number;
   year?: number;
   sortBy?: string;
+  /**
+   * @minimum 1
+   */
+  page?: PageParamParameter;
+};
+
+export type GetArabicTvParams = {
   /**
    * @minimum 1
    */

@@ -18,5 +18,7 @@ export interface HomePayload {
   trendingTv: TvShow[];
   popularTv: TvShow[];
   topRatedTv: TvShow[];
+  arabicMovies: Movie[];
+  arabicTv: TvShow[];
   liveFootballCount: number;
 }

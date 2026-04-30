@@ -72,11 +72,9 @@ export interface EmbedSource {
 export function movieEmbedSources(tmdbId: number): EmbedSource[] {
   return [
     { name: "سيرفر 1", url: `https://vidsrc.cc/v2/embed/movie/${tmdbId}` },
-    { name: "سيرفر 2", url: `https://vidsrc.xyz/embed/movie/${tmdbId}` },
+    { name: "سيرفر 2", url: `https://vidsrc.to/embed/movie/${tmdbId}` },
     { name: "سيرفر 3", url: `https://embed.su/embed/movie/${tmdbId}` },
-    { name: "سيرفر 4", url: `https://autoembed.cc/embed/movie/${tmdbId}` },
-    { name: "سيرفر 5", url: `https://multiembed.mov/?video_id=${tmdbId}&tmdb=1` },
-    { name: "سيرفر 6", url: `https://moviesapi.club/movie/${tmdbId}` },
+    { name: "سيرفر 4", url: `https://vidsrc.xyz/embed/movie/${tmdbId}` },
   ];
 }
 
@@ -92,7 +90,7 @@ export function tvEpisodeEmbedSources(
     },
     {
       name: "سيرفر 2",
-      url: `https://vidsrc.xyz/embed/tv/${tmdbId}/${seasonNumber}/${episodeNumber}`,
+      url: `https://vidsrc.to/embed/tv/${tmdbId}/${seasonNumber}/${episodeNumber}`,
     },
     {
       name: "سيرفر 3",
@@ -100,15 +98,7 @@ export function tvEpisodeEmbedSources(
     },
     {
       name: "سيرفر 4",
-      url: `https://autoembed.cc/embed/tv/${tmdbId}/${seasonNumber}/${episodeNumber}`,
-    },
-    {
-      name: "سيرفر 5",
-      url: `https://multiembed.mov/?video_id=${tmdbId}&tmdb=1&s=${seasonNumber}&e=${episodeNumber}`,
-    },
-    {
-      name: "سيرفر 6",
-      url: `https://moviesapi.club/tv/${tmdbId}-${seasonNumber}-${episodeNumber}`,
+      url: `https://vidsrc.xyz/embed/tv/${tmdbId}/${seasonNumber}/${episodeNumber}`,
     },
   ];
 }

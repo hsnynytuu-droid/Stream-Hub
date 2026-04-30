@@ -12,10 +12,11 @@ import {
   useGetUpcomingMovies,
   useGetMovieGenres,
   useDiscoverMovies,
+  useGetArabicMovies,
 } from "@workspace/api-client-react";
 
 export default function Movies() {
-  const [tab, setTab] = useState("popular");
+  const [tab, setTab] = useState("arabic");
   const [page, setPage] = useState(1);
   const [genreId, setGenreId] = useState<string>("all");
   const [year, setYear] = useState<string>("all");
@@ -28,20 +29,22 @@ export default function Movies() {
   const isDiscover = tab === "discover";
 
   // Fetches based on tab
-  const popularQuery = useGetPopularMovies({ page }, { query: { enabled: tab === "popular" } });
-  const trendingQuery = useGetTrendingMovies({ page }, { query: { enabled: tab === "trending" } });
-  const topRatedQuery = useGetTopRatedMovies({ page }, { query: { enabled: tab === "top-rated" } });
-  const upcomingQuery = useGetUpcomingMovies({ page }, { query: { enabled: tab === "upcoming" } });
+  const arabicQuery = useGetArabicMovies({ page }, { query: { enabled: tab === "arabic", queryKey: ["/api/movies/arabic", page] as any } });
+  const popularQuery = useGetPopularMovies({ page }, { query: { enabled: tab === "popular", queryKey: ["/api/movies/popular", page] as any } });
+  const trendingQuery = useGetTrendingMovies({ page }, { query: { enabled: tab === "trending", queryKey: ["/api/movies/trending", page] as any } });
+  const topRatedQuery = useGetTopRatedMovies({ page }, { query: { enabled: tab === "top-rated", queryKey: ["/api/movies/top-rated", page] as any } });
+  const upcomingQuery = useGetUpcomingMovies({ page }, { query: { enabled: tab === "upcoming", queryKey: ["/api/movies/upcoming", page] as any } });
   const discoverQuery = useDiscoverMovies(
     { 
       page, 
       genreId: genreId !== "all" ? Number(genreId) : undefined, 
       year: year !== "all" ? Number(year) : undefined 
     },
-    { query: { enabled: isDiscover } }
+    { query: { enabled: isDiscover, queryKey: ["/api/movies/discover", page, genreId, year] as any } }
   );
 
   const activeQuery = 
+    tab === "arabic" ? arabicQuery :
     tab === "popular" ? popularQuery :
     tab === "trending" ? trendingQuery :
     tab === "top-rated" ? topRatedQuery :
@@ -105,6 +108,7 @@ export default function Movies() {
 
         <Tabs value={tab} onValueChange={handleTabChange} className="w-full">
           <TabsList className="w-full md:w-auto flex overflow-x-auto bg-transparent border-b border-white/10 rounded-none h-auto p-0 justify-start gap-6 hide-scrollbar mb-8">
+            <TabsTrigger value="arabic" className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-0 pb-3 pt-2 text-base data-[state=active]:text-primary text-white/60">عربية</TabsTrigger>
             <TabsTrigger value="popular" className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-0 pb-3 pt-2 text-base data-[state=active]:text-primary text-white/60">شائعة</TabsTrigger>
             <TabsTrigger value="trending" className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-0 pb-3 pt-2 text-base data-[state=active]:text-primary text-white/60">ترند</TabsTrigger>
             <TabsTrigger value="top-rated" className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-0 pb-3 pt-2 text-base data-[state=active]:text-primary text-white/60">الأعلى تقييماً</TabsTrigger>

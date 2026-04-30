@@ -141,6 +141,30 @@ export const GetHomeResponse = zod.object({
       genreIds: zod.array(zod.number()),
     }),
   ),
+  arabicMovies: zod.array(
+    zod.object({
+      id: zod.number(),
+      title: zod.string(),
+      overview: zod.string(),
+      posterUrl: zod.string().nullable(),
+      backdropUrl: zod.string().nullable(),
+      releaseDate: zod.string(),
+      voteAverage: zod.number(),
+      genreIds: zod.array(zod.number()),
+    }),
+  ),
+  arabicTv: zod.array(
+    zod.object({
+      id: zod.number(),
+      name: zod.string(),
+      overview: zod.string(),
+      posterUrl: zod.string().nullable(),
+      backdropUrl: zod.string().nullable(),
+      firstAirDate: zod.string(),
+      voteAverage: zod.number(),
+      genreIds: zod.array(zod.number()),
+    }),
+  ),
   liveFootballCount: zod.number(),
 });
 
@@ -295,6 +319,33 @@ export const DiscoverMoviesResponse = zod.object({
 });
 
 /**
+ * @summary Arabic-language original movies
+ */
+export const getArabicMoviesQueryPageDefault = 1;
+
+export const GetArabicMoviesQueryParams = zod.object({
+  page: zod.coerce.number().min(1).default(getArabicMoviesQueryPageDefault),
+});
+
+export const GetArabicMoviesResponse = zod.object({
+  page: zod.number(),
+  totalPages: zod.number(),
+  totalResults: zod.number(),
+  results: zod.array(
+    zod.object({
+      id: zod.number(),
+      title: zod.string(),
+      overview: zod.string(),
+      posterUrl: zod.string().nullable(),
+      backdropUrl: zod.string().nullable(),
+      releaseDate: zod.string(),
+      voteAverage: zod.number(),
+      genreIds: zod.array(zod.number()),
+    }),
+  ),
+});
+
+/**
  * @summary Movie details
  */
 export const GetMovieDetailsParams = zod.object({
@@ -339,6 +390,32 @@ export const GetMovieDetailsResponse = zod.object({
       }),
     )
     .optional(),
+});
+
+/**
+ * @summary Available downloads (torrents) for a movie via YTS
+ */
+export const GetMovieDownloadsParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetMovieDownloadsResponse = zod.object({
+  available: zod.boolean(),
+  title: zod.string().nullish(),
+  year: zod.number().nullish(),
+  options: zod.array(
+    zod.object({
+      quality: zod.string(),
+      type: zod.string(),
+      sizeBytes: zod.number(),
+      sizeText: zod.string(),
+      magnet: zod.string(),
+      torrentUrl: zod.string().nullish(),
+      seeds: zod.number().nullish(),
+      peers: zod.number().nullish(),
+    }),
+  ),
+  message: zod.string().nullish(),
 });
 
 /**
@@ -474,6 +551,33 @@ export const DiscoverTvQueryParams = zod.object({
 });
 
 export const DiscoverTvResponse = zod.object({
+  page: zod.number(),
+  totalPages: zod.number(),
+  totalResults: zod.number(),
+  results: zod.array(
+    zod.object({
+      id: zod.number(),
+      name: zod.string(),
+      overview: zod.string(),
+      posterUrl: zod.string().nullable(),
+      backdropUrl: zod.string().nullable(),
+      firstAirDate: zod.string(),
+      voteAverage: zod.number(),
+      genreIds: zod.array(zod.number()),
+    }),
+  ),
+});
+
+/**
+ * @summary Arabic-language original TV shows
+ */
+export const getArabicTvQueryPageDefault = 1;
+
+export const GetArabicTvQueryParams = zod.object({
+  page: zod.coerce.number().min(1).default(getArabicTvQueryPageDefault),
+});
+
+export const GetArabicTvResponse = zod.object({
   page: zod.number(),
   totalPages: zod.number(),
   totalResults: zod.number(),

@@ -141,6 +141,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MovieList"
+  /movies/arabic:
+    get:
+      operationId: getArabicMovies
+      tags: [movies]
+      summary: Arabic-language original movies
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+      responses:
+        "200":
+          description: List of Arabic original movies
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MovieList"
+
   /movies/{id}:
     get:
       operationId: getMovieDetails
@@ -159,6 +174,25 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MovieDetails"
+
+  /movies/{id}/downloads:
+    get:
+      operationId: getMovieDownloads
+      tags: [movies]
+      summary: Available downloads (torrents) for a movie via YTS
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of download options
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DownloadList"
 
   /tv/trending:
     get:
@@ -254,6 +288,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TvList"
+  /tv/arabic:
+    get:
+      operationId: getArabicTv
+      tags: [tv]
+      summary: Arabic-language original TV shows
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+      responses:
+        "200":
+          description: List of Arabic original TV shows
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TvList"
+
   /tv/{id}:
     get:
       operationId: getTvDetails
@@ -653,7 +702,7 @@ components:
 
     HomePayload:
       type: object
-      required: [hero, trendingMovies, popularMovies, topRatedMovies, upcomingMovies, trendingTv, popularTv, topRatedTv, liveFootballCount]
+      required: [hero, trendingMovies, popularMovies, topRatedMovies, upcomingMovies, trendingTv, popularTv, topRatedTv, arabicMovies, arabicTv, liveFootballCount]
       properties:
         hero:
           $ref: "#/components/schemas/MovieDetails"
@@ -685,8 +734,60 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/TvShow"
+        arabicMovies:
+          type: array
+          items:
+            $ref: "#/components/schemas/Movie"
+        arabicTv:
+          type: array
+          items:
+            $ref: "#/components/schemas/TvShow"
         liveFootballCount:
           type: integer
+
+    DownloadOption:
+      type: object
+      required: [quality, type, sizeBytes, sizeText, magnet]
+      properties:
+        quality:
+          type: string
+        type:
+          type: string
+        sizeBytes:
+          type: integer
+        sizeText:
+          type: string
+        magnet:
+          type: string
+        torrentUrl:
+          type: string
+          nullable: true
+        seeds:
+          type: integer
+          nullable: true
+        peers:
+          type: integer
+          nullable: true
+
+    DownloadList:
+      type: object
+      required: [available, options]
+      properties:
+        available:
+          type: boolean
+        title:
+          type: string
+          nullable: true
+        year:
+          type: integer
+          nullable: true
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/DownloadOption"
+        message:
+          type: string
+          nullable: true
 
     FootballMatch:
       type: object

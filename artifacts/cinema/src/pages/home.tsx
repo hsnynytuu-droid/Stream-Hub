@@ -42,7 +42,7 @@ export default function Home() {
     );
   }
 
-  const { hero, trendingMovies, popularMovies, topRatedMovies, upcomingMovies, trendingTv, popularTv, topRatedTv, liveFootballCount } = data;
+  const { hero, trendingMovies, popularMovies, topRatedMovies, upcomingMovies, trendingTv, popularTv, topRatedTv, arabicMovies, arabicTv, liveFootballCount } = data;
 
   return (
     <Layout>
@@ -71,6 +71,42 @@ export default function Home() {
       )}
 
       <div className="py-8 space-y-4">
+        {arabicMovies?.length > 0 && (
+          <MediaRail title="أفلام عربية">
+            {arabicMovies.map((movie) => (
+              <div key={movie.id} className="flex-none w-[160px] md:w-[220px]">
+                <MediaCard
+                  id={movie.id}
+                  title={movie.title}
+                  posterUrl={movie.posterUrl}
+                  voteAverage={movie.voteAverage}
+                  releaseDate={movie.releaseDate}
+                  mediaType="movie"
+                  href={`/movie/${movie.id}`}
+                />
+              </div>
+            ))}
+          </MediaRail>
+        )}
+
+        {arabicTv?.length > 0 && (
+          <MediaRail title="مسلسلات عربية">
+            {arabicTv.map((tv) => (
+              <div key={tv.id} className="flex-none w-[160px] md:w-[220px]">
+                <MediaCard
+                  id={tv.id}
+                  title={tv.name}
+                  posterUrl={tv.posterUrl}
+                  voteAverage={tv.voteAverage}
+                  releaseDate={tv.firstAirDate}
+                  mediaType="tv"
+                  href={`/tv/${tv.id}`}
+                />
+              </div>
+            ))}
+          </MediaRail>
+        )}
+
         {trendingMovies?.length > 0 && (
           <MediaRail title="ترند الأفلام">
             {trendingMovies.map((movie) => (

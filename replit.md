@@ -18,12 +18,19 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 
 ## Cinema artifact
 
-`artifacts/cinema` is an Arabic (RTL), TV-optimized streaming aggregator with three sections: Movies, TV Series, and Live Football. It stores no media — metadata is proxied from TMDB (`TMDB_API_KEY` secret) and football matches come from the Scorebat public feed. Playback uses third-party embed players (vidsrc.xyz for movies/episodes, scorebat embeds for football) returned as `embedUrl` strings on each item.
+`artifacts/cinema` is an Arabic (RTL), TV-optimized streaming aggregator with three sections: Movies, TV Series, and Live Football. It stores no media — metadata is proxied from TMDB (`TMDB_API_KEY` secret) and football matches come from the Scorebat public feed. Playback uses third-party embed players returned as `embedUrl` plus an `embedSources[]` server switcher (vidsrc.cc, vidsrc.to, embed.su, vidsrc.xyz). Player iframe is sandboxed (`allow-scripts allow-same-origin allow-forms allow-presentation allow-orientation-lock`) with `referrerPolicy="no-referrer"` to block popunder/redirect ads. Movies have a YTS-based download dialog (`/api/movies/:id/downloads`) returning Magnet + .torrent links across multiple YTS mirrors.
 
 Key backend modules:
-- `artifacts/api-server/src/lib/tmdb.ts` — TMDB fetch helper with 5-minute in-memory cache, image URL builders, and embed URL helpers
+- `artifacts/api-server/src/lib/tmdb.ts` — TMDB fetch helper with 5-minute in-memory cache, image URL builders, embed URL helpers, 4 reliable embed sources
+- `artifacts/api-server/src/lib/yts.ts` — YTS multi-mirror torrent fetcher (yts.am/lt/rs/ag fallback; yts.mx blocked in env)
 - `artifacts/api-server/src/lib/scorebat.ts` — Scorebat feed with 2-minute cache and live-match heuristic
 - `artifacts/api-server/src/routes/{home,movies,tv,search,football}.ts` — proxy routes
+- `/movies/arabic` and `/tv/arabic` — TMDB discover with `with_original_language=ar`, vote_count.gte=5
+
+Key frontend modules:
+- `artifacts/cinema/src/components/player.tsx` — sandboxed iframe + server switcher
+- `artifacts/cinema/src/components/download-dialog.tsx` — YTS download dialog (magnet + torrent buttons)
+- `artifacts/cinema/src/pages/movies.tsx` and `tv.tsx` — Arabic tab is the default landing tab
 
 ## Key Commands
 

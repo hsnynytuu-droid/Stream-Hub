@@ -6,13 +6,15 @@ import { Badge } from "@/components/ui/badge";
 import { MediaRail } from "@/components/media-rail";
 import { MediaCard } from "@/components/media-card";
 import { Player } from "@/components/player";
-import { Star, Clock, Calendar } from "lucide-react";
+import { DownloadDialog } from "@/components/download-dialog";
+import { Star, Clock, Calendar, Play, Download } from "lucide-react";
 import { useState } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 
 export default function MovieDetail() {
   const { id } = useParams<{ id: string }>();
   const [showPlayer, setShowPlayer] = useState(false);
+  const [showDownload, setShowDownload] = useState(false);
 
   const { data: movie, isLoading, error } = useGetMovieDetails(Number(id), {
     query: {
@@ -94,12 +96,22 @@ export default function MovieDetail() {
               )}
             </div>
 
-            <button
-              onClick={() => setShowPlayer(true)}
-              className="inline-flex w-fit items-center justify-center gap-3 bg-primary hover:bg-primary/90 text-primary-foreground h-14 px-8 rounded-full font-bold text-lg transition-colors"
-            >
-              شاهد الفيلم كامل
-            </button>
+            <div className="flex flex-wrap gap-3">
+              <button
+                onClick={() => setShowPlayer(true)}
+                className="inline-flex items-center justify-center gap-3 bg-primary hover:bg-primary/90 text-primary-foreground h-14 px-8 rounded-full font-bold text-lg transition-colors"
+              >
+                <Play className="w-5 h-5 fill-current" />
+                شاهد الفيلم كامل
+              </button>
+              <button
+                onClick={() => setShowDownload(true)}
+                className="inline-flex items-center justify-center gap-3 bg-white/10 hover:bg-white/20 text-white border border-white/20 h-14 px-8 rounded-full font-bold text-lg transition-colors"
+              >
+                <Download className="w-5 h-5" />
+                تنزيل الفيلم
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -133,6 +145,12 @@ export default function MovieDetail() {
           />
         </DialogContent>
       </Dialog>
+
+      <DownloadDialog
+        movieId={movie.id}
+        open={showDownload}
+        onOpenChange={setShowDownload}
+      />
     </Layout>
   );
 }

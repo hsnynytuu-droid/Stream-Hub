@@ -39,6 +39,8 @@ router.get("/home", async (_req, res): Promise<void> => {
     trendingTv,
     popularTv,
     topRatedTv,
+    arabicMovies,
+    arabicTv,
     feed,
   ] = await Promise.all([
     tmdb<TmdbPaged<TmdbMovie>>("/trending/movie/day"),
@@ -48,6 +50,18 @@ router.get("/home", async (_req, res): Promise<void> => {
     tmdb<TmdbPaged<TmdbTv>>("/trending/tv/day"),
     tmdb<TmdbPaged<TmdbTv>>("/tv/popular"),
     tmdb<TmdbPaged<TmdbTv>>("/tv/top_rated"),
+    tmdb<TmdbPaged<TmdbMovie>>("/discover/movie", {
+      with_original_language: "ar",
+      sort_by: "popularity.desc",
+      include_adult: "false",
+      "vote_count.gte": 5,
+    }),
+    tmdb<TmdbPaged<TmdbTv>>("/discover/tv", {
+      with_original_language: "ar",
+      sort_by: "popularity.desc",
+      include_adult: "false",
+      "vote_count.gte": 5,
+    }),
     fetchScorebatFeed(),
   ]);
 
@@ -91,6 +105,8 @@ router.get("/home", async (_req, res): Promise<void> => {
       trendingTv: trendingTv.results.slice(0, 18).map(mapTv),
       popularTv: popularTv.results.slice(0, 18).map(mapTv),
       topRatedTv: topRatedTv.results.slice(0, 18).map(mapTv),
+      arabicMovies: arabicMovies.results.slice(0, 18).map(mapMovie),
+      arabicTv: arabicTv.results.slice(0, 18).map(mapTv),
       liveFootballCount: liveCount,
     }),
   );
