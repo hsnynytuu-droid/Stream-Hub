@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Cinema - أفلام ومسلسلات وبث مباشر"
+version = "1.0.0"
+id = "artifacts/cinema"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 19320
+
+[services.development]
+run = "pnpm --filter @workspace/cinema run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/cinema", "run", "build" ]
+publicDir = "artifacts/cinema/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19320"
+BASE_PATH = "/"
