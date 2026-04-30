@@ -402,9 +402,18 @@ components:
           items:
             $ref: "#/components/schemas/Movie"
 
+    EmbedSource:
+      type: object
+      required: [name, url]
+      properties:
+        name:
+          type: string
+        url:
+          type: string
+
     MovieDetails:
       type: object
-      required: [id, title, overview, posterUrl, backdropUrl, releaseDate, voteAverage, runtime, genres, tagline, embedUrl]
+      required: [id, title, overview, posterUrl, backdropUrl, releaseDate, voteAverage, runtime, genres, tagline, embedUrl, embedSources]
       properties:
         id:
           type: integer
@@ -437,6 +446,10 @@ components:
             $ref: "#/components/schemas/Genre"
         embedUrl:
           type: string
+        embedSources:
+          type: array
+          items:
+            $ref: "#/components/schemas/EmbedSource"
         recommendations:
           type: array
           items:
@@ -545,7 +558,7 @@ components:
 
     Episode:
       type: object
-      required: [id, episodeNumber, seasonNumber, name, overview, embedUrl]
+      required: [id, episodeNumber, seasonNumber, name, overview, embedUrl, embedSources]
       properties:
         id:
           type: integer
@@ -571,6 +584,10 @@ components:
           nullable: true
         embedUrl:
           type: string
+        embedSources:
+          type: array
+          items:
+            $ref: "#/components/schemas/EmbedSource"
 
     SeasonDetails:
       type: object

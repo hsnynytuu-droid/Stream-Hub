@@ -15,7 +15,11 @@ import { Button } from "@/components/ui/button";
 export default function TvDetail() {
   const { id } = useParams<{ id: string }>();
   const [selectedSeason, setSelectedSeason] = useState<string>("1");
-  const [selectedEpisodeUrl, setSelectedEpisodeUrl] = useState<string | null>(null);
+  const [selectedEpisode, setSelectedEpisode] = useState<{
+    embedUrl: string;
+    embedSources: { name: string; url: string }[];
+    title: string;
+  } | null>(null);
 
   const { data: tv, isLoading, error } = useGetTvDetails(Number(id), {
     query: {
@@ -147,7 +151,11 @@ export default function TvDetail() {
                     )}
                     <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                       <Button 
-                        onClick={() => setSelectedEpisodeUrl(ep.embedUrl)}
+                        onClick={() => setSelectedEpisode({
+                          embedUrl: ep.embedUrl,
+                          embedSources: ep.embedSources,
+                          title: `${tv.name} — ${ep.name}`,
+                        })}
                         className="rounded-full w-14 h-14 bg-primary hover:bg-primary/90 text-primary-foreground shadow-xl"
                       >
                         <Play className="w-6 h-6 fill-current ml-1" />
@@ -188,9 +196,15 @@ export default function TvDetail() {
         </div>
       )}
 
-      <Dialog open={!!selectedEpisodeUrl} onOpenChange={(open) => !open && setSelectedEpisodeUrl(null)}>
+      <Dialog open={!!selectedEpisode} onOpenChange={(open) => !open && setSelectedEpisode(null)}>
         <DialogContent className="max-w-5xl p-0 bg-black border-white/10 overflow-hidden [&>button]:text-white">
-          {selectedEpisodeUrl && <Player embedUrl={selectedEpisodeUrl} />}
+          {selectedEpisode && (
+            <Player
+              embedUrl={selectedEpisode.embedUrl}
+              sources={selectedEpisode.embedSources}
+              title={selectedEpisode.title}
+            />
+          )}
         </DialogContent>
       </Dialog>
     </Layout>

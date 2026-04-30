@@ -5,6 +5,7 @@
  * Cinema streaming aggregator API. Proxies TMDB for metadata and Scorebat for live football.
  * OpenAPI spec version: 0.1.0
  */
+import type { EmbedSource } from "./embedSource";
 import type { Genre } from "./genre";
 import type { Movie } from "./movie";
 
@@ -21,5 +22,6 @@ export interface MovieDetails {
   tagline: string | null;
   genres: Genre[];
   embedUrl: string;
+  embedSources: EmbedSource[];
   recommendations?: Movie[];
 }

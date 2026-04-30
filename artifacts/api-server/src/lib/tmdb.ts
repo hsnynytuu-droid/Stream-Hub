@@ -64,8 +64,57 @@ export function stillUrl(path: string | null | undefined) {
   return imgUrl(path, "w500");
 }
 
+export interface EmbedSource {
+  name: string;
+  url: string;
+}
+
+export function movieEmbedSources(tmdbId: number): EmbedSource[] {
+  return [
+    { name: "سيرفر 1", url: `https://vidsrc.cc/v2/embed/movie/${tmdbId}` },
+    { name: "سيرفر 2", url: `https://vidsrc.xyz/embed/movie/${tmdbId}` },
+    { name: "سيرفر 3", url: `https://embed.su/embed/movie/${tmdbId}` },
+    { name: "سيرفر 4", url: `https://autoembed.cc/embed/movie/${tmdbId}` },
+    { name: "سيرفر 5", url: `https://multiembed.mov/?video_id=${tmdbId}&tmdb=1` },
+    { name: "سيرفر 6", url: `https://moviesapi.club/movie/${tmdbId}` },
+  ];
+}
+
+export function tvEpisodeEmbedSources(
+  tmdbId: number,
+  seasonNumber: number,
+  episodeNumber: number,
+): EmbedSource[] {
+  return [
+    {
+      name: "سيرفر 1",
+      url: `https://vidsrc.cc/v2/embed/tv/${tmdbId}/${seasonNumber}/${episodeNumber}`,
+    },
+    {
+      name: "سيرفر 2",
+      url: `https://vidsrc.xyz/embed/tv/${tmdbId}/${seasonNumber}/${episodeNumber}`,
+    },
+    {
+      name: "سيرفر 3",
+      url: `https://embed.su/embed/tv/${tmdbId}/${seasonNumber}/${episodeNumber}`,
+    },
+    {
+      name: "سيرفر 4",
+      url: `https://autoembed.cc/embed/tv/${tmdbId}/${seasonNumber}/${episodeNumber}`,
+    },
+    {
+      name: "سيرفر 5",
+      url: `https://multiembed.mov/?video_id=${tmdbId}&tmdb=1&s=${seasonNumber}&e=${episodeNumber}`,
+    },
+    {
+      name: "سيرفر 6",
+      url: `https://moviesapi.club/tv/${tmdbId}-${seasonNumber}-${episodeNumber}`,
+    },
+  ];
+}
+
 export function movieEmbedUrl(tmdbId: number): string {
-  return `https://vidsrc.xyz/embed/movie/${tmdbId}`;
+  return movieEmbedSources(tmdbId)[0]!.url;
 }
 
 export function tvEpisodeEmbedUrl(
@@ -73,11 +122,11 @@ export function tvEpisodeEmbedUrl(
   seasonNumber: number,
   episodeNumber: number,
 ): string {
-  return `https://vidsrc.xyz/embed/tv/${tmdbId}/${seasonNumber}/${episodeNumber}`;
+  return tvEpisodeEmbedSources(tmdbId, seasonNumber, episodeNumber)[0]!.url;
 }
 
 export function tvShowEmbedUrl(tmdbId: number): string {
-  return `https://vidsrc.xyz/embed/tv/${tmdbId}`;
+  return `https://vidsrc.cc/v2/embed/tv/${tmdbId}`;
 }
 
 // TMDB raw types (partial)

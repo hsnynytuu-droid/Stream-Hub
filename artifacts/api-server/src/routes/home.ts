@@ -3,6 +3,7 @@ import { GetHomeResponse } from "@workspace/api-zod";
 import {
   tmdb,
   movieEmbedUrl,
+  movieEmbedSources,
   posterUrl,
   backdropUrl,
   type TmdbMovie,
@@ -81,6 +82,7 @@ router.get("/home", async (_req, res): Promise<void> => {
         tagline: heroDetails.tagline,
         genres: heroDetails.genres ?? [],
         embedUrl: movieEmbedUrl(heroDetails.id),
+        embedSources: movieEmbedSources(heroDetails.id),
       },
       trendingMovies: trendingMovies.results.slice(0, 18).map(mapMovie),
       popularMovies: popularMovies.results.slice(0, 18).map(mapMovie),

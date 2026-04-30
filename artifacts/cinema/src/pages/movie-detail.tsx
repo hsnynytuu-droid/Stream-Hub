@@ -126,7 +126,11 @@ export default function MovieDetail() {
 
       <Dialog open={showPlayer} onOpenChange={setShowPlayer}>
         <DialogContent className="max-w-5xl p-0 bg-black border-white/10 overflow-hidden [&>button]:text-white">
-          <Player embedUrl={movie.embedUrl} title={movie.title} />
+          <Player
+            embedUrl={movie.embedUrl}
+            sources={movie.embedSources}
+            title={movie.title}
+          />
         </DialogContent>
       </Dialog>
     </Layout>

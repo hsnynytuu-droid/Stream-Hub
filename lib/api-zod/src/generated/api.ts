@@ -36,6 +36,12 @@ export const GetHomeResponse = zod.object({
       }),
     ),
     embedUrl: zod.string(),
+    embedSources: zod.array(
+      zod.object({
+        name: zod.string(),
+        url: zod.string(),
+      }),
+    ),
     recommendations: zod
       .array(
         zod.object({
@@ -313,6 +319,12 @@ export const GetMovieDetailsResponse = zod.object({
     }),
   ),
   embedUrl: zod.string(),
+  embedSources: zod.array(
+    zod.object({
+      name: zod.string(),
+      url: zod.string(),
+    }),
+  ),
   recommendations: zod
     .array(
       zod.object({
@@ -557,6 +569,12 @@ export const GetTvSeasonResponse = zod.object({
       voteAverage: zod.number().nullish(),
       runtime: zod.number().nullish(),
       embedUrl: zod.string(),
+      embedSources: zod.array(
+        zod.object({
+          name: zod.string(),
+          url: zod.string(),
+        }),
+      ),
     }),
   ),
 });

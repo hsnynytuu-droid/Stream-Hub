@@ -17,6 +17,7 @@ import {
 import {
   tmdb,
   movieEmbedUrl,
+  movieEmbedSources,
   posterUrl,
   backdropUrl,
   type TmdbMovie,
@@ -146,6 +147,7 @@ router.get("/movies/:id", async (req, res): Promise<void> => {
       tagline: details.tagline,
       genres: details.genres,
       embedUrl: movieEmbedUrl(details.id),
+      embedSources: movieEmbedSources(details.id),
       recommendations: recs.results.slice(0, 12).map(mapMovie),
     }),
   );

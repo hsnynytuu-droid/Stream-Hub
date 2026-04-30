@@ -36,6 +36,11 @@ export interface MovieList {
   results: Movie[];
 }
 
+export interface EmbedSource {
+  name: string;
+  url: string;
+}
+
 export interface MovieDetails {
   id: number;
   imdbId?: string | null;
@@ -49,6 +54,7 @@ export interface MovieDetails {
   tagline: string | null;
   genres: Genre[];
   embedUrl: string;
+  embedSources: EmbedSource[];
   recommendations?: Movie[];
 }
 
@@ -107,6 +113,7 @@ export interface Episode {
   voteAverage?: number | null;
   runtime?: number | null;
   embedUrl: string;
+  embedSources: EmbedSource[];
 }
 
 export interface SeasonDetails {

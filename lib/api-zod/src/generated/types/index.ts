@@ -8,6 +8,7 @@
 
 export * from "./discoverMoviesParams";
 export * from "./discoverTvParams";
+export * from "./embedSource";
 export * from "./episode";
 export * from "./footballFeed";
 export * from "./footballMatch";

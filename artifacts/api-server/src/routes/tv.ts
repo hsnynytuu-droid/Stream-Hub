@@ -22,6 +22,7 @@ import {
   backdropUrl,
   stillUrl,
   tvEpisodeEmbedUrl,
+  tvEpisodeEmbedSources,
   type TmdbTv,
   type TmdbPaged,
   type TmdbGenre,
@@ -220,6 +221,11 @@ router.get("/tv/:id/season/:seasonNumber", async (req, res): Promise<void> => {
         voteAverage: e.vote_average,
         runtime: e.runtime,
         embedUrl: tvEpisodeEmbedUrl(params.id, e.season_number, e.episode_number),
+        embedSources: tvEpisodeEmbedSources(
+          params.id,
+          e.season_number,
+          e.episode_number,
+        ),
       })),
     }),
   );
