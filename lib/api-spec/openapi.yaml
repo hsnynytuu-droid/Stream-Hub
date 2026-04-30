@@ -3,20 +3,29 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Cinema streaming aggregator API. Proxies TMDB for metadata and Scorebat for live football.
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: home
+    description: Home page aggregated content
+  - name: movies
+    description: Movies catalog and details
+  - name: tv
+    description: TV shows catalog and details
+  - name: search
+    description: Multi search across movies and TV
+  - name: football
+    description: Live football matches feed
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +33,673 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /home:
+    get:
+      operationId: getHome
+      tags: [home]
+      summary: Get all home page sections in one call
+      responses:
+        "200":
+          description: Home page payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HomePayload"
+
+  /movies/trending:
+    get:
+      operationId: getTrendingMovies
+      tags: [movies]
+      summary: Trending movies (today)
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+      responses:
+        "200":
+          description: List of trending movies
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MovieList"
+  /movies/popular:
+    get:
+      operationId: getPopularMovies
+      tags: [movies]
+      summary: Popular movies
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+      responses:
+        "200":
+          description: List of popular movies
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MovieList"
+  /movies/top-rated:
+    get:
+      operationId: getTopRatedMovies
+      tags: [movies]
+      summary: Top rated movies
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+      responses:
+        "200":
+          description: List of top rated movies
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MovieList"
+  /movies/upcoming:
+    get:
+      operationId: getUpcomingMovies
+      tags: [movies]
+      summary: Upcoming movies
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+      responses:
+        "200":
+          description: List of upcoming movies
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MovieList"
+  /movies/genres:
+    get:
+      operationId: getMovieGenres
+      tags: [movies]
+      summary: List movie genres
+      responses:
+        "200":
+          description: Genre list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenreList"
+  /movies/discover:
+    get:
+      operationId: discoverMovies
+      tags: [movies]
+      summary: Discover movies with filters
+      parameters:
+        - in: query
+          name: genreId
+          schema:
+            type: integer
+        - in: query
+          name: year
+          schema:
+            type: integer
+        - in: query
+          name: sortBy
+          schema:
+            type: string
+        - $ref: "#/components/parameters/PageParam"
+      responses:
+        "200":
+          description: Discovered movies
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MovieList"
+  /movies/{id}:
+    get:
+      operationId: getMovieDetails
+      tags: [movies]
+      summary: Movie details
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Movie details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MovieDetails"
+
+  /tv/trending:
+    get:
+      operationId: getTrendingTv
+      tags: [tv]
+      summary: Trending TV shows (today)
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+      responses:
+        "200":
+          description: List of trending TV shows
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TvList"
+  /tv/popular:
+    get:
+      operationId: getPopularTv
+      tags: [tv]
+      summary: Popular TV shows
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+      responses:
+        "200":
+          description: List of popular TV shows
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TvList"
+  /tv/top-rated:
+    get:
+      operationId: getTopRatedTv
+      tags: [tv]
+      summary: Top rated TV shows
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+      responses:
+        "200":
+          description: List of top rated TV shows
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TvList"
+  /tv/airing-today:
+    get:
+      operationId: getAiringTodayTv
+      tags: [tv]
+      summary: TV shows airing today
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+      responses:
+        "200":
+          description: List of TV shows airing today
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TvList"
+  /tv/genres:
+    get:
+      operationId: getTvGenres
+      tags: [tv]
+      summary: List TV genres
+      responses:
+        "200":
+          description: Genre list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenreList"
+  /tv/discover:
+    get:
+      operationId: discoverTv
+      tags: [tv]
+      summary: Discover TV shows with filters
+      parameters:
+        - in: query
+          name: genreId
+          schema:
+            type: integer
+        - in: query
+          name: year
+          schema:
+            type: integer
+        - in: query
+          name: sortBy
+          schema:
+            type: string
+        - $ref: "#/components/parameters/PageParam"
+      responses:
+        "200":
+          description: Discovered TV shows
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TvList"
+  /tv/{id}:
+    get:
+      operationId: getTvDetails
+      tags: [tv]
+      summary: TV show details (with seasons summary)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: TV details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TvDetails"
+  /tv/{id}/season/{seasonNumber}:
+    get:
+      operationId: getTvSeason
+      tags: [tv]
+      summary: TV season details with episode list
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+        - in: path
+          name: seasonNumber
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Season details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SeasonDetails"
+
+  /search:
+    get:
+      operationId: searchAll
+      tags: [search]
+      summary: Multi search across movies and TV
+      parameters:
+        - in: query
+          name: q
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/PageParam"
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchResults"
+
+  /football/feed:
+    get:
+      operationId: getFootballFeed
+      tags: [football]
+      summary: Football matches feed (live + recent) with embed URLs
+      responses:
+        "200":
+          description: Football feed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FootballFeed"
 components:
+  parameters:
+    PageParam:
+      in: query
+      name: page
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    Genre:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+    GenreList:
+      type: object
+      required: [genres]
+      properties:
+        genres:
+          type: array
+          items:
+            $ref: "#/components/schemas/Genre"
+
+    Movie:
+      type: object
+      required: [id, title, overview, posterUrl, backdropUrl, releaseDate, voteAverage, genreIds]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        overview:
+          type: string
+        posterUrl:
+          type: string
+          nullable: true
+        backdropUrl:
+          type: string
+          nullable: true
+        releaseDate:
+          type: string
+        voteAverage:
+          type: number
+        genreIds:
+          type: array
+          items:
+            type: integer
+    MovieList:
+      type: object
+      required: [page, totalPages, totalResults, results]
+      properties:
+        page:
+          type: integer
+        totalPages:
+          type: integer
+        totalResults:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/Movie"
+
+    MovieDetails:
+      type: object
+      required: [id, title, overview, posterUrl, backdropUrl, releaseDate, voteAverage, runtime, genres, tagline, embedUrl]
+      properties:
+        id:
+          type: integer
+        imdbId:
+          type: string
+          nullable: true
+        title:
+          type: string
+        overview:
+          type: string
+        posterUrl:
+          type: string
+          nullable: true
+        backdropUrl:
+          type: string
+          nullable: true
+        releaseDate:
+          type: string
+        voteAverage:
+          type: number
+        runtime:
+          type: integer
+          nullable: true
+        tagline:
+          type: string
+          nullable: true
+        genres:
+          type: array
+          items:
+            $ref: "#/components/schemas/Genre"
+        embedUrl:
+          type: string
+        recommendations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Movie"
+
+    TvShow:
+      type: object
+      required: [id, name, overview, posterUrl, backdropUrl, firstAirDate, voteAverage, genreIds]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        overview:
+          type: string
+        posterUrl:
+          type: string
+          nullable: true
+        backdropUrl:
+          type: string
+          nullable: true
+        firstAirDate:
+          type: string
+        voteAverage:
+          type: number
+        genreIds:
+          type: array
+          items:
+            type: integer
+    TvList:
+      type: object
+      required: [page, totalPages, totalResults, results]
+      properties:
+        page:
+          type: integer
+        totalPages:
+          type: integer
+        totalResults:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/TvShow"
+
+    SeasonSummary:
+      type: object
+      required: [id, seasonNumber, name, episodeCount]
+      properties:
+        id:
+          type: integer
+        seasonNumber:
+          type: integer
+        name:
+          type: string
+        overview:
+          type: string
+          nullable: true
+        episodeCount:
+          type: integer
+        airDate:
+          type: string
+          nullable: true
+        posterUrl:
+          type: string
+          nullable: true
+
+    TvDetails:
+      type: object
+      required: [id, name, overview, posterUrl, backdropUrl, firstAirDate, voteAverage, numberOfSeasons, numberOfEpisodes, genres, tagline, seasons]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        overview:
+          type: string
+        posterUrl:
+          type: string
+          nullable: true
+        backdropUrl:
+          type: string
+          nullable: true
+        firstAirDate:
+          type: string
+        voteAverage:
+          type: number
+        numberOfSeasons:
+          type: integer
+        numberOfEpisodes:
+          type: integer
+        tagline:
+          type: string
+          nullable: true
+        genres:
+          type: array
+          items:
+            $ref: "#/components/schemas/Genre"
+        seasons:
+          type: array
+          items:
+            $ref: "#/components/schemas/SeasonSummary"
+        recommendations:
+          type: array
+          items:
+            $ref: "#/components/schemas/TvShow"
+
+    Episode:
+      type: object
+      required: [id, episodeNumber, seasonNumber, name, overview, embedUrl]
+      properties:
+        id:
+          type: integer
+        episodeNumber:
+          type: integer
+        seasonNumber:
+          type: integer
+        name:
+          type: string
+        overview:
+          type: string
+        airDate:
+          type: string
+          nullable: true
+        stillUrl:
+          type: string
+          nullable: true
+        voteAverage:
+          type: number
+          nullable: true
+        runtime:
+          type: integer
+          nullable: true
+        embedUrl:
+          type: string
+
+    SeasonDetails:
+      type: object
+      required: [id, seasonNumber, name, episodes]
+      properties:
+        id:
+          type: integer
+        seasonNumber:
+          type: integer
+        name:
+          type: string
+        overview:
+          type: string
+          nullable: true
+        airDate:
+          type: string
+          nullable: true
+        posterUrl:
+          type: string
+          nullable: true
+        episodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/Episode"
+
+    SearchResultItem:
+      type: object
+      required: [id, mediaType, title, overview, posterUrl, backdropUrl, releaseDate, voteAverage]
+      properties:
+        id:
+          type: integer
+        mediaType:
+          type: string
+          description: One of "movie" or "tv"
+        title:
+          type: string
+        overview:
+          type: string
+        posterUrl:
+          type: string
+          nullable: true
+        backdropUrl:
+          type: string
+          nullable: true
+        releaseDate:
+          type: string
+        voteAverage:
+          type: number
+    SearchResults:
+      type: object
+      required: [page, totalPages, totalResults, results]
+      properties:
+        page:
+          type: integer
+        totalPages:
+          type: integer
+        totalResults:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/SearchResultItem"
+
+    HomePayload:
+      type: object
+      required: [hero, trendingMovies, popularMovies, topRatedMovies, upcomingMovies, trendingTv, popularTv, topRatedTv, liveFootballCount]
+      properties:
+        hero:
+          $ref: "#/components/schemas/MovieDetails"
+        trendingMovies:
+          type: array
+          items:
+            $ref: "#/components/schemas/Movie"
+        popularMovies:
+          type: array
+          items:
+            $ref: "#/components/schemas/Movie"
+        topRatedMovies:
+          type: array
+          items:
+            $ref: "#/components/schemas/Movie"
+        upcomingMovies:
+          type: array
+          items:
+            $ref: "#/components/schemas/Movie"
+        trendingTv:
+          type: array
+          items:
+            $ref: "#/components/schemas/TvShow"
+        popularTv:
+          type: array
+          items:
+            $ref: "#/components/schemas/TvShow"
+        topRatedTv:
+          type: array
+          items:
+            $ref: "#/components/schemas/TvShow"
+        liveFootballCount:
+          type: integer
+
+    FootballMatch:
+      type: object
+      required: [id, title, competition, date, isLive, embedUrl]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        competition:
+          type: string
+        date:
+          type: string
+        isLive:
+          type: boolean
+        thumbnailUrl:
+          type: string
+          nullable: true
+        embedUrl:
+          type: string
+        sourceUrl:
+          type: string
+          nullable: true
+    FootballFeed:
+      type: object
+      required: [matches, liveCount]
+      properties:
+        liveCount:
+          type: integer
+        matches:
+          type: array
+          items:
+            $ref: "#/components/schemas/FootballMatch"
