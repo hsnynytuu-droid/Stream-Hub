@@ -1,17 +1,14 @@
 import { AlertCircle, CheckCircle2, Loader2, RefreshCw, Shield, Wifi, XCircle, Zap } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-interface EmbedSource {
+export interface EmbedSource {
   name: string;
   url: string;
 }
 
-interface ProbeResult {
-  name: string;
-  url: string;
-  available: boolean;
+interface ProbeResult extends EmbedSource {
+  reachable: boolean;
   latencyMs: number;
-  reason?: string;
 }
 
 interface PlayerProps {
@@ -21,135 +18,163 @@ interface PlayerProps {
 }
 
 type ProbeStatus = "idle" | "probing" | "done";
-type LoadStatus = "loading" | "loaded" | "timeout";
+// "ok"     = iframe onload fired (page delivered, may or may not have video)
+// "wait"   = waiting for iframe to load
+// "switch" = auto-switching to next
+type IframeStatus = "wait" | "ok" | "switch";
 
-const AUTO_SWITCH_AFTER_MS = 20_000;
+const PROBE_TIMEOUT_MS = 5000;
+const AUTO_SWITCH_MS = 16_000;
 
-function latencyLabel(ms: number): { label: string; color: string } {
-  if (ms < 800) return { label: "سريع جداً", color: "text-emerald-400" };
-  if (ms < 2000) return { label: "سريع", color: "text-green-400" };
-  if (ms < 4000) return { label: "متوسط", color: "text-yellow-400" };
-  return { label: "بطيء", color: "text-red-400" };
+/** Probe a URL from the browser to check if it is reachable.
+ *  Uses no-cors so CORS errors look like "opaque" responses rather than failures,
+ *  while actual network errors (DNS fail, geo-block) throw TypeError. */
+async function clientProbe(url: string): Promise<ProbeResult & { reachable: boolean }> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
+  const start = Date.now();
+  try {
+    // no-cors: CORS-blocked servers still respond "opaque" (reachable)
+    // Only real network failures throw
+    await fetch(url, { mode: "no-cors", method: "HEAD", signal: controller.signal });
+    clearTimeout(timer);
+    return { name: "", url, reachable: true, latencyMs: Date.now() - start };
+  } catch {
+    clearTimeout(timer);
+    return { name: "", url, reachable: false, latencyMs: Date.now() - start };
+  }
+}
+
+function latencyBadge(ms: number) {
+  if (ms < 600) return { text: "سريع جداً", cls: "text-emerald-400" };
+  if (ms < 1800) return { text: "سريع", cls: "text-green-400" };
+  if (ms < 3500) return { text: "متوسط", cls: "text-yellow-400" };
+  return { text: "بطيء", cls: "text-red-400" };
 }
 
 export function Player({ embedUrl, title, sources }: PlayerProps) {
-  const allSources: EmbedSource[] =
-    sources && sources.length > 0
-      ? sources
-      : [{ name: "سيرفر 1", url: embedUrl }];
+  const rawSources: EmbedSource[] =
+    sources && sources.length > 0 ? sources : [{ name: "سيرفر 1", url: embedUrl }];
 
   const [probeStatus, setProbeStatus] = useState<ProbeStatus>("idle");
-  const [probeResults, setProbeResults] = useState<ProbeResult[]>([]);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [loadStatus, setLoadStatus] = useState<LoadStatus>("loading");
-  const [autoSwitchCountdown, setAutoSwitchCountdown] = useState<number | null>(null);
+  const [results, setResults] = useState<ProbeResult[]>([]);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [iframeStatus, setIframeStatus] = useState<IframeStatus>("wait");
+  const [countdown, setCountdown] = useState<number | null>(null);
+  const [videoDetected, setVideoDetected] = useState(false);
+
   const switchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const iframeMountedRef = useRef(false);
+  const cdIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
 
-  // The ordered list of sources (probed or raw)
-  const orderedSources: (EmbedSource & Partial<ProbeResult>)[] =
-    probeResults.length > 0 ? probeResults : allSources;
+  // Ordered sources: probed results first (reachable before unreachable), else raw
+  const ordered: (EmbedSource & Partial<ProbeResult>)[] =
+    results.length > 0 ? results : rawSources;
 
-  const availableSources = probeResults.length > 0
-    ? probeResults.filter((r) => r.available)
-    : allSources;
+  const current = ordered[activeIdx] ?? ordered[0]!;
+  const reachableCount = results.filter((r) => r.reachable).length;
 
-  const current = orderedSources[activeIndex] ?? orderedSources[0]!;
-
-  // Run probe once on mount
+  // ── Client-side probe on open ───────────────────────────────────────────────
   useEffect(() => {
     let cancelled = false;
     setProbeStatus("probing");
-    setProbeResults([]);
-    setActiveIndex(0);
+    setResults([]);
+    setActiveIdx(0);
+    setVideoDetected(false);
 
-    fetch("/api/probe", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sources: allSources }),
-    })
-      .then((r) => r.json())
-      .then((data: { results: ProbeResult[] }) => {
-        if (cancelled) return;
-        setProbeResults(data.results);
-        // Auto-select first available
-        const firstGood = data.results.findIndex((r) => r.available);
-        setActiveIndex(firstGood >= 0 ? firstGood : 0);
-        setProbeStatus("done");
-        setLoadStatus("loading");
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setProbeStatus("done");
-        setActiveIndex(0);
+    Promise.all(
+      rawSources.map(async (src) => {
+        const p = await clientProbe(src.url);
+        return { ...src, reachable: p.reachable, latencyMs: p.latencyMs };
+      }),
+    ).then((rs) => {
+      if (cancelled) return;
+      // Sort: reachable first by latency, then unreachable
+      const sorted = [...rs].sort((a, b) => {
+        if (a.reachable && !b.reachable) return -1;
+        if (!a.reachable && b.reachable) return 1;
+        return a.latencyMs - b.latencyMs;
       });
+      setResults(sorted);
+      const firstGood = sorted.findIndex((r) => r.reachable);
+      setActiveIdx(firstGood >= 0 ? firstGood : 0);
+      setProbeStatus("done");
+      setIframeStatus("wait");
+    });
 
     return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [embedUrl]);
 
-  // When activeIndex changes, reset load state and start auto-switch timer
+  // ── Auto-switch timer when activeIdx changes ───────────────────────────────
   useEffect(() => {
-    setLoadStatus("loading");
-    iframeMountedRef.current = false;
+    if (probeStatus !== "done") return;
+    setIframeStatus("wait");
+    setVideoDetected(false);
 
+    // clear old timers
     if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
-    if (countdownRef.current) clearInterval(countdownRef.current);
-    setAutoSwitchCountdown(null);
+    if (cdIntervalRef.current) clearInterval(cdIntervalRef.current);
 
-    let secs = Math.floor(AUTO_SWITCH_AFTER_MS / 1000);
-    const countdown = setInterval(() => {
+    let secs = Math.floor(AUTO_SWITCH_MS / 1000);
+    setCountdown(secs);
+
+    cdIntervalRef.current = setInterval(() => {
       secs -= 1;
-      setAutoSwitchCountdown(secs);
-      if (secs <= 0) clearInterval(countdown);
+      setCountdown(secs > 0 ? secs : null);
+      if (secs <= 0 && cdIntervalRef.current) clearInterval(cdIntervalRef.current);
     }, 1000);
-    countdownRef.current = countdown;
 
-    const timer = setTimeout(() => {
-      clearInterval(countdown);
-      setAutoSwitchCountdown(null);
-      setLoadStatus("timeout");
-      // Auto-switch to next available source
-      const nextIdx = findNextAvailable(activeIndex);
-      if (nextIdx !== null) {
-        setActiveIndex(nextIdx);
+    switchTimerRef.current = setTimeout(() => {
+      if (cdIntervalRef.current) clearInterval(cdIntervalRef.current);
+      setCountdown(null);
+      setIframeStatus("switch");
+      // Pick next reachable source
+      const list = results.length > 0 ? results : rawSources.map(s => ({ ...s, reachable: true, latencyMs: 0 }));
+      for (let i = 1; i < list.length; i++) {
+        const idx = (activeIdx + i) % list.length;
+        const item = list[idx];
+        if (!item) continue;
+        if (!("reachable" in item) || (item as ProbeResult).reachable) {
+          setActiveIdx(idx);
+          return;
+        }
       }
-    }, AUTO_SWITCH_AFTER_MS);
-    switchTimerRef.current = timer;
+      // No more reachable sources — reset to show error
+    }, AUTO_SWITCH_MS);
 
     return () => {
-      clearTimeout(timer);
-      clearInterval(countdown);
+      if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
+      if (cdIntervalRef.current) clearInterval(cdIntervalRef.current);
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeIndex, embedUrl]);
+  }, [activeIdx, probeStatus]);
 
-  function findNextAvailable(currentIdx: number): number | null {
-    const list = probeResults.length > 0 ? probeResults : allSources.map(s => ({ ...s, available: true, latencyMs: 0 }));
-    for (let i = 1; i <= list.length - 1; i++) {
-      const idx = (currentIdx + i) % list.length;
-      const item = list[idx];
-      if (!item) continue;
-      if (!("available" in item) || item.available) return idx;
-    }
-    return null;
-  }
-
-  const handleIframeLoad = useCallback(() => {
-    if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
-    if (countdownRef.current) clearInterval(countdownRef.current);
-    setAutoSwitchCountdown(null);
-    setLoadStatus("loaded");
-    iframeMountedRef.current = true;
+  // ── PostMessage listener: some embed players broadcast "playing" events ─────
+  useEffect(() => {
+    const handler = (ev: MessageEvent) => {
+      // Many embed players send these. If we get any meaningful message, cancel auto-switch.
+      try {
+        const data = typeof ev.data === "string" ? JSON.parse(ev.data) : ev.data;
+        const isVideoEvent =
+          data?.event === "ready" ||
+          data?.event === "playing" ||
+          data?.event === "timeupdate" ||
+          data?.type === "video" ||
+          typeof data?.currentTime === "number";
+        if (isVideoEvent) {
+          setVideoDetected(true);
+          if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
+          if (cdIntervalRef.current) clearInterval(cdIntervalRef.current);
+          setCountdown(null);
+        }
+      } catch {}
+    };
+    window.addEventListener("message", handler);
+    return () => window.removeEventListener("message", handler);
   }, []);
 
-  const handleRetry = useCallback(() => {
-    setActiveIndex((prev) => prev);
-    setLoadStatus("loading");
-  }, []);
-
-  // Block popunder navigation attempts
+  // ── Block popunder navigation ──────────────────────────────────────────────
   useEffect(() => {
     const handler = (e: BeforeUnloadEvent) => {
       if (document.activeElement?.tagName === "IFRAME") {
@@ -161,56 +186,94 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
     return () => window.removeEventListener("beforeunload", handler);
   }, []);
 
-  const isProbingOrLoading = probeStatus !== "done" || loadStatus === "loading";
+  const handleIframeLoad = useCallback(() => {
+    setIframeStatus("ok");
+    // Don't cancel the auto-switch timer yet — the iframe "loads" even when showing error page.
+    // We cancel only if postMessage confirms video is playing.
+  }, []);
+
+  const handleManualSwitch = useCallback((idx: number) => {
+    if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
+    if (cdIntervalRef.current) clearInterval(cdIntervalRef.current);
+    setCountdown(null);
+    setVideoDetected(false);
+    setActiveIdx(idx);
+  }, []);
+
+  const handleRetry = useCallback(() => {
+    setVideoDetected(false);
+    setIframeStatus("wait");
+    setActiveIdx((i) => i); // trigger re-render / timer reset via effect dep
+    // force same index re-mount by toggling
+    setActiveIdx((i) => {
+      const reset = i; // same index triggers useEffect via key change below
+      return reset;
+    });
+  }, []);
+
+  // ── Render ─────────────────────────────────────────────────────────────────
+  const isProbing = probeStatus !== "done";
 
   return (
     <div className="space-y-3">
-      {/* Player area */}
+      {/* ── Video area ── */}
       <div className="relative w-full aspect-video bg-black rounded-xl overflow-hidden shadow-2xl border border-white/10">
-        {/* Probe overlay */}
-        {probeStatus === "probing" && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-950 z-20 gap-4">
+
+        {/* Probing overlay */}
+        {isProbing && (
+          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-zinc-950 gap-5">
             <div className="relative">
-              <Wifi className="w-12 h-12 text-primary animate-pulse" />
+              <Wifi className="w-14 h-14 text-primary animate-pulse" />
+              <Loader2 className="w-5 h-5 text-primary/60 animate-spin absolute -bottom-1 -right-1" />
             </div>
-            <div className="text-center">
-              <p className="text-white font-bold text-lg">جاري اختبار السيرفرات…</p>
-              <p className="text-zinc-400 text-sm mt-1">نختار لك أسرع سيرفر متاح تلقائياً</p>
+            <div className="text-center space-y-1">
+              <p className="text-white font-bold text-xl">جاري اختبار السيرفرات…</p>
+              <p className="text-zinc-400 text-sm">نفحص الاتصال من متصفحك مباشرةً ونختار الأسرع</p>
             </div>
-            <div className="flex gap-2">
-              {allSources.map((_, i) => (
+            <div className="flex gap-1.5">
+              {rawSources.map((_, i) => (
                 <div
                   key={i}
-                  className="w-2 h-2 rounded-full bg-primary/40 animate-pulse"
-                  style={{ animationDelay: `${i * 150}ms` }}
+                  className="w-2.5 h-2.5 rounded-full bg-primary/50 animate-pulse"
+                  style={{ animationDelay: `${i * 120}ms` }}
                 />
               ))}
             </div>
           </div>
         )}
 
-        {/* Loading overlay */}
-        {probeStatus === "done" && loadStatus === "loading" && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-950 z-10 gap-3">
+        {/* Loading overlay (iframe waiting) */}
+        {!isProbing && iframeStatus === "wait" && !videoDetected && (
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-zinc-950 gap-3 pointer-events-none">
             <Loader2 className="w-10 h-10 text-primary animate-spin" />
             <div className="text-center">
-              <p className="text-zinc-300 text-sm font-medium">{current.name}</p>
-              {autoSwitchCountdown !== null && autoSwitchCountdown > 0 && (
+              <p className="text-zinc-200 text-sm font-semibold">{current.name}</p>
+              {countdown !== null && countdown > 0 && (
                 <p className="text-zinc-500 text-xs mt-1">
-                  تبديل تلقائي خلال {autoSwitchCountdown}ث إذا لم يستجب
+                  تبديل تلقائي خلال <span className="text-yellow-400 font-bold">{countdown}</span>ث إذا لم يستجب
                 </p>
               )}
             </div>
           </div>
         )}
 
-        {probeStatus === "done" && (
+        {/* Switching overlay */}
+        {!isProbing && iframeStatus === "switch" && (
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-zinc-950 gap-3">
+            <RefreshCw className="w-10 h-10 text-yellow-400 animate-spin" />
+            <p className="text-zinc-200 text-sm">جاري التبديل للسيرفر التالي…</p>
+          </div>
+        )}
+
+        {/* Actual iframe */}
+        {!isProbing && (
           <iframe
-            key={`${current.url}-${activeIndex}`}
+            ref={iframeRef}
+            key={`${current.url}-${activeIdx}`}
             src={current.url}
             title={title ?? "Video Player"}
-            className={`w-full h-full border-0 transition-opacity duration-500 ${
-              loadStatus === "loaded" ? "opacity-100" : "opacity-0"
+            className={`w-full h-full border-0 transition-opacity duration-700 ${
+              iframeStatus === "ok" || videoDetected ? "opacity-100" : "opacity-0"
             }`}
             allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
             allowFullScreen
@@ -221,78 +284,82 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
         )}
       </div>
 
-      {/* Controls bar */}
+      {/* ── Controls bar ── */}
       <div className="rounded-xl border border-white/10 bg-zinc-900/70 backdrop-blur p-3 sm:p-4 space-y-3">
-        {/* Top row: info + shield */}
+        {/* Status row */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div className="flex items-start gap-2 text-xs sm:text-sm text-zinc-300">
             <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0 text-primary" />
             <span>
-              {probeStatus === "probing"
-                ? "جاري فحص السيرفرات…"
-                : availableSources.length > 0
-                ? `${availableSources.length} سيرفر متاح — الترجمة العربية من زر CC داخل المشغل`
-                : "جميع السيرفرات بطيئة — جرّب يدوياً"}
+              {isProbing
+                ? "جاري فحص السيرفرات من متصفحك…"
+                : videoDetected
+                ? "الفيديو يعمل بنجاح"
+                : reachableCount > 0
+                ? `${reachableCount} سيرفر متاح — إذا لم يعمل المشغل سيتبدّل تلقائياً`
+                : "تعذّر الوصول لجميع السيرفرات — جرّب يدوياً"}
             </span>
           </div>
           <div className="flex items-center gap-3 flex-shrink-0">
-            {loadStatus === "timeout" && (
+            {iframeStatus === "ok" && !videoDetected && (
               <button
                 onClick={handleRetry}
                 className="flex items-center gap-1.5 text-xs text-yellow-400 hover:text-yellow-300 transition-colors"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
-                إعادة المحاولة
+                سيرفر لا يعمل؟ تبديل
               </button>
             )}
             <div className="flex items-center gap-1.5 text-xs text-emerald-400">
               <Shield className="w-3.5 h-3.5" />
-              <span>حماية من الإعلانات</span>
+              <span>محمي من الإعلانات</span>
             </div>
           </div>
         </div>
 
         {/* Server buttons */}
         <div className="flex flex-wrap gap-2">
-          {orderedSources.map((s, i) => {
-            const active = i === activeIndex;
-            const probed = "available" in s;
-            const available = probed ? (s as ProbeResult).available : true;
+          {ordered.map((s, i) => {
+            const active = i === activeIdx;
+            const probed = "reachable" in s;
+            const reachable = probed ? (s as ProbeResult).reachable : true;
             const latMs = probed ? (s as ProbeResult).latencyMs : null;
-            const lat = latMs !== null ? latencyLabel(latMs) : null;
+            const badge = latMs !== null && reachable ? latencyBadge(latMs) : null;
 
             return (
               <button
                 key={s.url}
                 type="button"
-                onClick={() => setActiveIndex(i)}
-                disabled={probeStatus === "probing"}
-                className={`relative flex flex-col items-start px-3 py-2 rounded-lg text-sm font-medium transition-all border min-w-[80px] ${
+                disabled={isProbing}
+                onClick={() => handleManualSwitch(i)}
+                title={reachable ? (latMs ? `${latMs}ms` : "") : "غير متاح من موقعك"}
+                className={`flex flex-col items-start px-3 py-2 rounded-lg text-sm font-medium transition-all border min-w-[90px] ${
                   active
                     ? "bg-primary text-primary-foreground border-primary shadow-lg shadow-primary/30"
-                    : available
+                    : reachable
                     ? "bg-zinc-800/80 text-zinc-200 border-white/10 hover:bg-zinc-700 hover:border-white/20"
-                    : "bg-zinc-900/60 text-zinc-500 border-white/5 cursor-pointer opacity-60 hover:opacity-80"
+                    : "bg-zinc-900/50 text-zinc-600 border-white/5 opacity-50 hover:opacity-75"
                 }`}
               >
                 <span className="flex items-center gap-1.5">
                   {probed && (
-                    available
-                      ? <CheckCircle2 className="w-3 h-3 text-emerald-400 flex-shrink-0" />
-                      : <XCircle className="w-3 h-3 text-red-400 flex-shrink-0" />
+                    reachable
+                      ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
+                      : <XCircle className="w-3.5 h-3.5 text-red-400 flex-shrink-0" />
                   )}
+                  {!probed && <Loader2 className="w-3.5 h-3.5 animate-spin flex-shrink-0" />}
                   {s.name}
-                  {active && loadStatus === "loading" && (
-                    <Loader2 className="w-3 h-3 animate-spin flex-shrink-0" />
-                  )}
-                  {active && loadStatus === "loaded" && (
-                    <Zap className="w-3 h-3 text-yellow-300 flex-shrink-0" />
+                  {active && videoDetected && (
+                    <Zap className="w-3.5 h-3.5 text-yellow-300 flex-shrink-0" />
                   )}
                 </span>
-                {lat && (
-                  <span className={`text-[10px] font-normal mt-0.5 ${active ? "text-primary-foreground/70" : lat.color}`}>
-                    {lat.label} · {latMs}ms
+                {badge && (
+                  <span className={`text-[10px] font-normal mt-0.5 ${active ? "text-primary-foreground/70" : badge.cls}`}>
+                    {badge.text} · {latMs}ms
                   </span>
+                )}
+                {probed && !reachable && (
+                  <span className="text-[10px] font-normal mt-0.5 text-red-400/70">غير متاح</span>
                 )}
               </button>
             );

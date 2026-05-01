@@ -71,14 +71,15 @@ export interface EmbedSource {
 
 export function movieEmbedSources(tmdbId: number): EmbedSource[] {
   return [
-    { name: "سيرفر 1", url: `https://vidsrc.cc/v2/embed/movie/${tmdbId}` },
-    { name: "سيرفر 2", url: `https://vidsrc.to/embed/movie/${tmdbId}` },
-    { name: "سيرفر 3", url: `https://embed.su/embed/movie/${tmdbId}` },
-    { name: "سيرفر 4", url: `https://vidsrc.xyz/embed/movie?tmdb=${tmdbId}` },
-    { name: "سيرفر 5", url: `https://player.videasy.net/movie/${tmdbId}` },
-    { name: "سيرفر 6", url: `https://moviesapi.club/movie/${tmdbId}` },
-    { name: "سيرفر 7", url: `https://vidsrc.me/embed/movie?tmdb=${tmdbId}` },
-    { name: "سيرفر 8", url: `https://2embed.cc/embed/${tmdbId}` },
+    { name: "VidSrc To",   url: `https://vidsrc.to/embed/movie/${tmdbId}` },
+    { name: "VidSrc Me",   url: `https://vidsrc.me/embed/movie?tmdb=${tmdbId}` },
+    { name: "VidSrc XYZ",  url: `https://vidsrc.xyz/embed/movie?tmdb=${tmdbId}` },
+    { name: "MoviesAPI",   url: `https://moviesapi.club/movie/${tmdbId}` },
+    { name: "2Embed",      url: `https://www.2embed.cc/embed/${tmdbId}` },
+    { name: "Videasy",     url: `https://player.videasy.net/movie/${tmdbId}` },
+    { name: "VidSrc CC",   url: `https://vidsrc.cc/v2/embed/movie/${tmdbId}` },
+    { name: "Cineby",      url: `https://www.cineby.app/movie/${tmdbId}?autoplay=1` },
+    { name: "EmbedSU",     url: `https://embed.su/embed/movie/${tmdbId}` },
   ];
 }
 
@@ -89,36 +90,40 @@ export function tvEpisodeEmbedSources(
 ): EmbedSource[] {
   return [
     {
-      name: "سيرفر 1",
-      url: `https://vidsrc.cc/v2/embed/tv/${tmdbId}/${seasonNumber}/${episodeNumber}`,
-    },
-    {
-      name: "سيرفر 2",
+      name: "VidSrc To",
       url: `https://vidsrc.to/embed/tv/${tmdbId}/${seasonNumber}/${episodeNumber}`,
     },
     {
-      name: "سيرفر 3",
-      url: `https://embed.su/embed/tv/${tmdbId}/${seasonNumber}/${episodeNumber}`,
-    },
-    {
-      name: "سيرفر 4",
-      url: `https://vidsrc.xyz/embed/tv?tmdb=${tmdbId}&season=${seasonNumber}&episode=${episodeNumber}`,
-    },
-    {
-      name: "سيرفر 5",
-      url: `https://player.videasy.net/tv/${tmdbId}/${seasonNumber}/${episodeNumber}`,
-    },
-    {
-      name: "سيرفر 6",
-      url: `https://moviesapi.club/tv/${tmdbId}-${seasonNumber}-${episodeNumber}`,
-    },
-    {
-      name: "سيرفر 7",
+      name: "VidSrc Me",
       url: `https://vidsrc.me/embed/tv?tmdb=${tmdbId}&season=${seasonNumber}&episode=${episodeNumber}`,
     },
     {
-      name: "سيرفر 8",
-      url: `https://2embed.cc/embedtv/${tmdbId}&s=${seasonNumber}&e=${episodeNumber}`,
+      name: "VidSrc XYZ",
+      url: `https://vidsrc.xyz/embed/tv?tmdb=${tmdbId}&season=${seasonNumber}&episode=${episodeNumber}`,
+    },
+    {
+      name: "MoviesAPI",
+      url: `https://moviesapi.club/tv/${tmdbId}-${seasonNumber}-${episodeNumber}`,
+    },
+    {
+      name: "2Embed",
+      url: `https://www.2embed.cc/embedtv/${tmdbId}&s=${seasonNumber}&e=${episodeNumber}`,
+    },
+    {
+      name: "Videasy",
+      url: `https://player.videasy.net/tv/${tmdbId}/${seasonNumber}/${episodeNumber}`,
+    },
+    {
+      name: "VidSrc CC",
+      url: `https://vidsrc.cc/v2/embed/tv/${tmdbId}/${seasonNumber}/${episodeNumber}`,
+    },
+    {
+      name: "Cineby",
+      url: `https://www.cineby.app/tv/${tmdbId}?season=${seasonNumber}&episode=${episodeNumber}&autoplay=1`,
+    },
+    {
+      name: "EmbedSU",
+      url: `https://embed.su/embed/tv/${tmdbId}/${seasonNumber}/${episodeNumber}`,
     },
   ];
 }
