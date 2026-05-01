@@ -5,11 +5,13 @@ import moviesRouter from "./movies";
 import tvRouter from "./tv";
 import searchRouter from "./search";
 import footballRouter from "./football";
+import probeRouter from "./probe";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
 router.use(homeRouter);
+router.use(probeRouter);
 router.use(moviesRouter);
 router.use(tvRouter);
 router.use(searchRouter);

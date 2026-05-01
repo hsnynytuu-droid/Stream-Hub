@@ -74,7 +74,11 @@ export function movieEmbedSources(tmdbId: number): EmbedSource[] {
     { name: "سيرفر 1", url: `https://vidsrc.cc/v2/embed/movie/${tmdbId}` },
     { name: "سيرفر 2", url: `https://vidsrc.to/embed/movie/${tmdbId}` },
     { name: "سيرفر 3", url: `https://embed.su/embed/movie/${tmdbId}` },
-    { name: "سيرفر 4", url: `https://vidsrc.xyz/embed/movie/${tmdbId}` },
+    { name: "سيرفر 4", url: `https://vidsrc.xyz/embed/movie?tmdb=${tmdbId}` },
+    { name: "سيرفر 5", url: `https://player.videasy.net/movie/${tmdbId}` },
+    { name: "سيرفر 6", url: `https://moviesapi.club/movie/${tmdbId}` },
+    { name: "سيرفر 7", url: `https://vidsrc.me/embed/movie?tmdb=${tmdbId}` },
+    { name: "سيرفر 8", url: `https://2embed.cc/embed/${tmdbId}` },
   ];
 }
 
@@ -98,7 +102,23 @@ export function tvEpisodeEmbedSources(
     },
     {
       name: "سيرفر 4",
-      url: `https://vidsrc.xyz/embed/tv/${tmdbId}/${seasonNumber}/${episodeNumber}`,
+      url: `https://vidsrc.xyz/embed/tv?tmdb=${tmdbId}&season=${seasonNumber}&episode=${episodeNumber}`,
+    },
+    {
+      name: "سيرفر 5",
+      url: `https://player.videasy.net/tv/${tmdbId}/${seasonNumber}/${episodeNumber}`,
+    },
+    {
+      name: "سيرفر 6",
+      url: `https://moviesapi.club/tv/${tmdbId}-${seasonNumber}-${episodeNumber}`,
+    },
+    {
+      name: "سيرفر 7",
+      url: `https://vidsrc.me/embed/tv?tmdb=${tmdbId}&season=${seasonNumber}&episode=${episodeNumber}`,
+    },
+    {
+      name: "سيرفر 8",
+      url: `https://2embed.cc/embedtv/${tmdbId}&s=${seasonNumber}&e=${episodeNumber}`,
     },
   ];
 }
