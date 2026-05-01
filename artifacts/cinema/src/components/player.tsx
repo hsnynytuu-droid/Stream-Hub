@@ -283,7 +283,6 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
           />
         )}
       </div>
-
       {/* ── Controls bar ── */}
       <div className="rounded-xl border border-white/10 bg-zinc-900/70 backdrop-blur p-3 sm:p-4 space-y-3">
         {/* Status row */}
@@ -341,7 +340,7 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
                     : "bg-zinc-900/50 text-zinc-600 border-white/5 opacity-50 hover:opacity-75"
                 }`}
               >
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-1.5 border-t-[#ad0000] border-r-[#ad0000] border-b-[#ad0000] border-l-[#ad0000]">
                   {probed && (
                     reachable
                       ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
