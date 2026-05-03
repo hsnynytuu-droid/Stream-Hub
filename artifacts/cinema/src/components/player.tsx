@@ -291,7 +291,6 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
             allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
             allowFullScreen
             referrerPolicy="no-referrer"
-            sandbox="allow-scripts allow-same-origin allow-forms allow-presentation allow-orientation-lock allow-popups allow-popups-to-escape-sandbox allow-pointer-lock allow-downloads"
             onLoad={handleIframeLoad}
           />
         )}
