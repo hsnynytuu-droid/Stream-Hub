@@ -4,7 +4,7 @@ import { Layout } from "@/components/layout";
 import { MediaCard, MediaCardSkeleton } from "@/components/media-card";
 import { Pagination } from "@/components/pagination";
 import { EmptyState } from "@/components/empty-state";
-import { useSearchAll } from "@workspace/api-client-react";
+import { useSearchAll, getSearchAllQueryKey } from "@workspace/api-client-react";
 
 export default function SearchPage() {
   const [location] = useLocation();
@@ -20,6 +20,7 @@ export default function SearchPage() {
   const { data, isLoading, isFetching } = useSearchAll({ q, page }, {
     query: {
       enabled: !!q,
+      queryKey: getSearchAllQueryKey({ q, page }),
     }
   });
 

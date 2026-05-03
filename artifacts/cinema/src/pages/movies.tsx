@@ -13,6 +13,12 @@ import {
   useGetMovieGenres,
   useDiscoverMovies,
   useGetArabicMovies,
+  getGetArabicMoviesQueryKey,
+  getGetPopularMoviesQueryKey,
+  getGetTrendingMoviesQueryKey,
+  getGetTopRatedMoviesQueryKey,
+  getGetUpcomingMoviesQueryKey,
+  getDiscoverMoviesQueryKey,
 } from "@workspace/api-client-react";
 
 export default function Movies() {
@@ -29,18 +35,20 @@ export default function Movies() {
   const isDiscover = tab === "discover";
 
   // Fetches based on tab
-  const arabicQuery = useGetArabicMovies({ page }, { query: { enabled: tab === "arabic", queryKey: ["/api/movies/arabic", page] as any } });
-  const popularQuery = useGetPopularMovies({ page }, { query: { enabled: tab === "popular", queryKey: ["/api/movies/popular", page] as any } });
-  const trendingQuery = useGetTrendingMovies({ page }, { query: { enabled: tab === "trending", queryKey: ["/api/movies/trending", page] as any } });
-  const topRatedQuery = useGetTopRatedMovies({ page }, { query: { enabled: tab === "top-rated", queryKey: ["/api/movies/top-rated", page] as any } });
-  const upcomingQuery = useGetUpcomingMovies({ page }, { query: { enabled: tab === "upcoming", queryKey: ["/api/movies/upcoming", page] as any } });
+  const arabicQuery = useGetArabicMovies({ page }, { query: { enabled: tab === "arabic", queryKey: getGetArabicMoviesQueryKey({ page }) } });
+  const popularQuery = useGetPopularMovies({ page }, { query: { enabled: tab === "popular", queryKey: getGetPopularMoviesQueryKey({ page }) } });
+  const trendingQuery = useGetTrendingMovies({ page }, { query: { enabled: tab === "trending", queryKey: getGetTrendingMoviesQueryKey({ page }) } });
+  const topRatedQuery = useGetTopRatedMovies({ page }, { query: { enabled: tab === "top-rated", queryKey: getGetTopRatedMoviesQueryKey({ page }) } });
+  const upcomingQuery = useGetUpcomingMovies({ page }, { query: { enabled: tab === "upcoming", queryKey: getGetUpcomingMoviesQueryKey({ page }) } });
+
+  const discoverParams = {
+    page,
+    genreId: genreId !== "all" ? Number(genreId) : undefined,
+    year: year !== "all" ? Number(year) : undefined,
+  };
   const discoverQuery = useDiscoverMovies(
-    { 
-      page, 
-      genreId: genreId !== "all" ? Number(genreId) : undefined, 
-      year: year !== "all" ? Number(year) : undefined 
-    },
-    { query: { enabled: isDiscover, queryKey: ["/api/movies/discover", page, genreId, year] as any } }
+    discoverParams,
+    { query: { enabled: isDiscover, queryKey: getDiscoverMoviesQueryKey(discoverParams) } }
   );
 
   const activeQuery = 

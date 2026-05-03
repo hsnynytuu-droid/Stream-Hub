@@ -13,6 +13,12 @@ import {
   useGetTvGenres,
   useDiscoverTv,
   useGetArabicTv,
+  getGetArabicTvQueryKey,
+  getGetPopularTvQueryKey,
+  getGetTrendingTvQueryKey,
+  getGetTopRatedTvQueryKey,
+  getGetAiringTodayTvQueryKey,
+  getDiscoverTvQueryKey,
 } from "@workspace/api-client-react";
 
 export default function TvSeries() {
@@ -28,18 +34,20 @@ export default function TvSeries() {
 
   const isDiscover = tab === "discover";
 
-  const arabicQuery = useGetArabicTv({ page }, { query: { enabled: tab === "arabic", queryKey: ["/api/tv/arabic", page] as any } });
-  const popularQuery = useGetPopularTv({ page }, { query: { enabled: tab === "popular", queryKey: ["/api/tv/popular", page] as any } });
-  const trendingQuery = useGetTrendingTv({ page }, { query: { enabled: tab === "trending", queryKey: ["/api/tv/trending", page] as any } });
-  const topRatedQuery = useGetTopRatedTv({ page }, { query: { enabled: tab === "top-rated", queryKey: ["/api/tv/top-rated", page] as any } });
-  const airingTodayQuery = useGetAiringTodayTv({ page }, { query: { enabled: tab === "airing-today", queryKey: ["/api/tv/airing-today", page] as any } });
+  const arabicQuery = useGetArabicTv({ page }, { query: { enabled: tab === "arabic", queryKey: getGetArabicTvQueryKey({ page }) } });
+  const popularQuery = useGetPopularTv({ page }, { query: { enabled: tab === "popular", queryKey: getGetPopularTvQueryKey({ page }) } });
+  const trendingQuery = useGetTrendingTv({ page }, { query: { enabled: tab === "trending", queryKey: getGetTrendingTvQueryKey({ page }) } });
+  const topRatedQuery = useGetTopRatedTv({ page }, { query: { enabled: tab === "top-rated", queryKey: getGetTopRatedTvQueryKey({ page }) } });
+  const airingTodayQuery = useGetAiringTodayTv({ page }, { query: { enabled: tab === "airing-today", queryKey: getGetAiringTodayTvQueryKey({ page }) } });
+
+  const discoverParams = {
+    page,
+    genreId: genreId !== "all" ? Number(genreId) : undefined,
+    year: year !== "all" ? Number(year) : undefined,
+  };
   const discoverQuery = useDiscoverTv(
-    { 
-      page, 
-      genreId: genreId !== "all" ? Number(genreId) : undefined, 
-      year: year !== "all" ? Number(year) : undefined 
-    },
-    { query: { enabled: isDiscover, queryKey: ["/api/tv/discover", page, genreId, year] as any } }
+    discoverParams,
+    { query: { enabled: isDiscover, queryKey: getDiscoverTvQueryKey(discoverParams) } }
   );
 
   const activeQuery = 
