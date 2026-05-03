@@ -181,6 +181,7 @@ router.get("/tv/:id", async (req, res): Promise<void> => {
     GetTvDetailsResponse.parse({
       id: details.id,
       name: details.name,
+      originalLanguage: details.original_language,
       overview: details.overview ?? "",
       posterUrl: posterUrl(details.poster_path),
       backdropUrl: backdropUrl(details.backdrop_path),

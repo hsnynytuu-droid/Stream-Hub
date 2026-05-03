@@ -165,6 +165,7 @@ router.get("/movies/:id", async (req, res): Promise<void> => {
       id: details.id,
       imdbId: details.imdb_id,
       title: details.title,
+      originalLanguage: details.original_language,
       overview: details.overview ?? "",
       posterUrl: posterUrl(details.poster_path),
       backdropUrl: backdropUrl(details.backdrop_path),

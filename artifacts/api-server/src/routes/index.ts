@@ -7,6 +7,7 @@ import searchRouter from "./search";
 import footballRouter from "./football";
 import probeRouter from "./probe";
 import youtubeRouter from "./youtube";
+import arabicRouter from "./arabic";
 
 const router: IRouter = Router();
 
@@ -18,6 +19,7 @@ router.use(tvRouter);
 router.use(searchRouter);
 router.use(footballRouter);
 router.use(youtubeRouter);
+router.use(arabicRouter);
 
 // Centralized error handler so upstream/parse errors return JSON
 router.use((err: unknown, req: Request, res: Response, _next: NextFunction): void => {

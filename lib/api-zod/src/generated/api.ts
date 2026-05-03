@@ -362,6 +362,7 @@ export const GetMovieDetailsResponse = zod.object({
   id: zod.number(),
   imdbId: zod.string().nullish(),
   title: zod.string(),
+  originalLanguage: zod.string().optional(),
   overview: zod.string(),
   posterUrl: zod.string().nullable(),
   backdropUrl: zod.string().nullable(),
@@ -617,6 +618,7 @@ export const GetTvDetailsParams = zod.object({
 export const GetTvDetailsResponse = zod.object({
   id: zod.number(),
   name: zod.string(),
+  originalLanguage: zod.string().optional(),
   overview: zod.string(),
   posterUrl: zod.string().nullable(),
   backdropUrl: zod.string().nullable(),

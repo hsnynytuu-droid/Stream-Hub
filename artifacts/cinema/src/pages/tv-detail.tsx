@@ -8,7 +8,7 @@ import { MediaCard } from "@/components/media-card";
 import { Player } from "@/components/player";
 import { Star, Calendar, Tv2, Play } from "lucide-react";
 import { useState, useEffect } from "react";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 
@@ -20,6 +20,7 @@ export default function TvDetail() {
     embedSources: { name: string; url: string }[];
     title: string;
     youtubeSearchUrl: string;
+    arabicSearchUrl?: string;
   } | null>(null);
 
   const { data: tv, isLoading, error } = useGetTvDetails(Number(id), {
@@ -165,6 +166,10 @@ export default function TvDetail() {
                           embedSources: ep.embedSources,
                           title: `${tv.name} — ${ep.name}`,
                           youtubeSearchUrl: `/api/youtube/tv/${id}/${ep.seasonNumber}/${ep.episodeNumber}`,
+                          arabicSearchUrl:
+                            tv.originalLanguage === "ar" || tv.originalLanguage === "tr"
+                              ? `/api/arabic/tv/${id}/${ep.seasonNumber}/${ep.episodeNumber}?title=${encodeURIComponent(tv.name)}`
+                              : undefined,
                         })}
                         className="rounded-full w-14 h-14 bg-primary hover:bg-primary/90 text-primary-foreground shadow-xl"
                       >
@@ -208,12 +213,15 @@ export default function TvDetail() {
 
       <Dialog open={!!selectedEpisode} onOpenChange={(open) => !open && setSelectedEpisode(null)}>
         <DialogContent className="max-w-5xl p-0 bg-black border-white/10 overflow-hidden [&>button]:text-white">
+          <DialogTitle className="sr-only">{selectedEpisode?.title ?? "مشاهدة الحلقة"}</DialogTitle>
+          <DialogDescription className="sr-only">مشاهدة الحلقة</DialogDescription>
           {selectedEpisode && (
             <Player
               embedUrl={selectedEpisode.embedUrl}
               sources={selectedEpisode.embedSources}
               title={selectedEpisode.title}
               youtubeSearchUrl={selectedEpisode.youtubeSearchUrl}
+              arabicSearchUrl={selectedEpisode.arabicSearchUrl}
             />
           )}
         </DialogContent>

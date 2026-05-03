@@ -9,7 +9,7 @@ import { Player } from "@/components/player";
 import { DownloadDialog } from "@/components/download-dialog";
 import { Star, Clock, Calendar, Play, Download } from "lucide-react";
 import { useState } from "react";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 export default function MovieDetail() {
   const { id } = useParams<{ id: string }>();
@@ -138,11 +138,18 @@ export default function MovieDetail() {
 
       <Dialog open={showPlayer} onOpenChange={setShowPlayer}>
         <DialogContent className="max-w-5xl p-0 bg-black border-white/10 overflow-hidden [&>button]:text-white">
+          <DialogTitle className="sr-only">{movie.title}</DialogTitle>
+          <DialogDescription className="sr-only">مشاهدة الفيلم</DialogDescription>
           <Player
             embedUrl={movie.embedUrl}
             sources={movie.embedSources}
             title={movie.title}
             youtubeSearchUrl={`/api/youtube/movie/${movie.id}`}
+            arabicSearchUrl={
+              movie.originalLanguage === "ar" || movie.originalLanguage === "tr"
+                ? `/api/arabic/movie/${movie.id}?title=${encodeURIComponent(movie.title)}`
+                : undefined
+            }
           />
         </DialogContent>
       </Dialog>

@@ -17,6 +17,7 @@ interface PlayerProps {
   title?: string;
   sources?: EmbedSource[];
   youtubeSearchUrl?: string;
+  arabicSearchUrl?: string;
 }
 
 type ProbeStatus = "idle" | "probing" | "done";
@@ -45,7 +46,7 @@ function latencyBadge(ms: number) {
   return { text: "بطيء", cls: "text-red-400" };
 }
 
-export function Player({ embedUrl, title, sources, youtubeSearchUrl }: PlayerProps) {
+export function Player({ embedUrl, title, sources, youtubeSearchUrl, arabicSearchUrl }: PlayerProps) {
   const allSources: EmbedSource[] =
     sources && sources.length > 0 ? sources : [{ name: "سيرفر 1", url: embedUrl }];
 
@@ -105,8 +106,10 @@ export function Player({ embedUrl, title, sources, youtubeSearchUrl }: PlayerPro
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [embedUrl]);
 
+  // Discovered Arabic source from backend resolver (Faselhd / Wecima / Cimaclub)
+  const [discoveredArabic, setDiscoveredArabic] = useState<ProbeResult | null>(null);
+
   // ── Dynamic YouTube discovery ───────────────────────────────────────────────
-  // Runs independently — when found, injects YouTube as #1 source
   useEffect(() => {
     if (!youtubeSearchUrl) return;
     let cancelled = false;
@@ -114,7 +117,6 @@ export function Player({ embedUrl, title, sources, youtubeSearchUrl }: PlayerPro
       .then((r) => (r.ok ? r.json() : null))
       .then((data: { embedUrl?: string } | null) => {
         if (cancelled || !data?.embedUrl) return;
-        // Skip if already has a YouTube source (hardcoded override)
         const alreadyHasYt = allSources.some((s) => s.url.includes("youtube.com"));
         if (alreadyHasYt) return;
         setDiscoveredYt({
@@ -129,14 +131,33 @@ export function Player({ embedUrl, title, sources, youtubeSearchUrl }: PlayerPro
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [youtubeSearchUrl]);
 
+  // ── Dynamic Arabic streaming discovery (Faselhd / Wecima / Cimaclub) ────────
+  useEffect(() => {
+    if (!arabicSearchUrl) return;
+    let cancelled = false;
+    fetch(arabicSearchUrl)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { url?: string | null } | null) => {
+        if (cancelled || !data?.url) return;
+        setDiscoveredArabic({
+          name: "عربي HD",
+          url: data.url,
+          reachable: true,
+          latencyMs: 1,
+          isArabic: false,
+        });
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [arabicSearchUrl]);
+
   // ── Inject discovered YouTube into results when found ──────────────────────
   useEffect(() => {
     if (!discoveredYt) return;
     setResults((prev) => {
-      // Don't duplicate
       if (prev.some((r) => r.url.includes("youtube.com"))) return prev;
       const next = [discoveredYt, ...prev];
-      // Auto-switch to YouTube only if user hasn't manually picked something else
       if (!userPickedRef.current) {
         setActiveIdx(0);
         setIframeStatus("wait");
@@ -146,6 +167,25 @@ export function Player({ embedUrl, title, sources, youtubeSearchUrl }: PlayerPro
       return next;
     });
   }, [discoveredYt]);
+
+  // ── Inject discovered Arabic source when found ─────────────────────────────
+  useEffect(() => {
+    if (!discoveredArabic) return;
+    setResults((prev) => {
+      if (prev.some((r) => r.url === discoveredArabic.url)) return prev;
+      // Insert after YouTube (if any), before the rest
+      const ytIdx = prev.findIndex((r) => r.url.includes("youtube.com"));
+      const insertAt = ytIdx >= 0 ? ytIdx + 1 : 0;
+      const next = [...prev.slice(0, insertAt), discoveredArabic, ...prev.slice(insertAt)];
+      if (!userPickedRef.current && ytIdx < 0) {
+        setActiveIdx(0);
+        setIframeStatus("wait");
+        setVideoDetected(false);
+        setIframeUnlocked(false);
+      }
+      return next;
+    });
+  }, [discoveredArabic]);
 
   // ── Reset when source changes ──────────────────────────────────────────────
   useEffect(() => {
