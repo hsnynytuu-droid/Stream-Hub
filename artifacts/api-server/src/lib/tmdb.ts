@@ -143,7 +143,51 @@ export function tvEpisodeEmbedSources(
   episodeNumber: number,
   opts?: EmbedOpts,
 ): EmbedSource[] {
-  const international: EmbedSource[] = [
+  // For Arabic content, VidSrc.to has the best Arabic series coverage — put it first.
+  const internationalArabic: EmbedSource[] = [
+    {
+      name: "VidSrc To",
+      url: `https://vidsrc.to/embed/tv/${tmdbId}/${seasonNumber}/${episodeNumber}`,
+    },
+    {
+      name: "VidSrc Me",
+      url: `https://vidsrc.me/embed/tv?tmdb=${tmdbId}&season=${seasonNumber}&episode=${episodeNumber}`,
+    },
+    {
+      name: "VidSrc In",
+      url: `https://vidsrc.in/embed/tv?tmdb=${tmdbId}&season=${seasonNumber}&episode=${episodeNumber}`,
+    },
+    {
+      name: "VidSrc XYZ",
+      url: `https://vidsrc.xyz/embed/tv?tmdb=${tmdbId}&season=${seasonNumber}&episode=${episodeNumber}`,
+    },
+    {
+      name: "2Embed",
+      url: `https://www.2embed.cc/embedtv/${tmdbId}&s=${seasonNumber}&e=${episodeNumber}`,
+    },
+    {
+      name: "2Embed Skin",
+      url: `https://www.2embed.skin/embedtv/${tmdbId}&s=${seasonNumber}&e=${episodeNumber}`,
+    },
+    {
+      name: "AutoEmbed",
+      url: `https://player.autoembed.cc/embed/tv/${tmdbId}/${seasonNumber}/${episodeNumber}`,
+    },
+    {
+      name: "Smashy",
+      url: `https://player.smashy.stream/tv/${tmdbId}?s=${seasonNumber}&e=${episodeNumber}`,
+    },
+    {
+      name: "VidLink",
+      url: `https://vidlink.pro/tv/${tmdbId}/${seasonNumber}/${episodeNumber}?primaryColor=ad0000&secondaryColor=ffffff&iconColor=ffffff&autoplay=true`,
+    },
+    {
+      name: "VidJoy",
+      url: `https://vidjoy.pro/embed/tv/${tmdbId}/${seasonNumber}/${episodeNumber}`,
+    },
+  ];
+
+  const internationalDefault: EmbedSource[] = [
     {
       name: "Smashy",
       url: `https://player.smashy.stream/tv/${tmdbId}?s=${seasonNumber}&e=${episodeNumber}`,
@@ -187,9 +231,9 @@ export function tvEpisodeEmbedSources(
   ];
 
   if (opts?.originalLanguage === "ar" && opts.title) {
-    return [...arabicTvSources(opts.title), ...international];
+    return [...arabicTvSources(opts.title), ...internationalArabic];
   }
-  return international;
+  return internationalDefault;
 }
 
 export function movieEmbedUrl(tmdbId: number): string {
