@@ -1,9 +1,10 @@
-import { AlertCircle, CheckCircle2, Loader2, RefreshCw, Shield, Wifi, XCircle, Zap } from "lucide-react";
+import { AlertCircle, CheckCircle2, ExternalLink, Loader2, RefreshCw, Shield, Wifi, XCircle, Zap } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export interface EmbedSource {
   name: string;
   url: string;
+  isArabic?: boolean | null;
 }
 
 interface ProbeResult extends EmbedSource {
@@ -53,8 +54,11 @@ function latencyBadge(ms: number) {
 }
 
 export function Player({ embedUrl, title, sources }: PlayerProps) {
-  const rawSources: EmbedSource[] =
+  const allSources: EmbedSource[] =
     sources && sources.length > 0 ? sources : [{ name: "سيرفر 1", url: embedUrl }];
+
+  const arabicSources = allSources.filter((s) => s.isArabic);
+  const rawSources: EmbedSource[] = allSources.filter((s) => !s.isArabic);
 
   const [probeStatus, setProbeStatus] = useState<ProbeStatus>("idle");
   const [results, setResults] = useState<ProbeResult[]>([]);
@@ -327,8 +331,32 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
           </div>
         </div>
 
+        {/* Arabic sources — shown first for Arabic content */}
+        {arabicSources.length > 0 && (
+          <div className="space-y-2">
+            <p className="text-xs text-zinc-400 flex items-center gap-1.5">
+              <span className="text-base leading-none">🇸🇦</span>
+              مصادر عربية متخصصة — تفتح في نافذة جديدة
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {arabicSources.map((s) => (
+                <a
+                  key={s.url}
+                  href={s.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium bg-amber-950/40 text-amber-300 border border-amber-500/30 hover:bg-amber-900/50 hover:border-amber-400/50 transition-all"
+                >
+                  <ExternalLink className="w-3.5 h-3.5 flex-shrink-0" />
+                  {s.name}
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Server buttons */}
-        <div className="flex flex-wrap gap-2">
+        <div className={`flex flex-wrap gap-2 ${arabicSources.length > 0 ? "border-t border-white/10 pt-3" : ""}`}>
           {ordered.map((s, i) => {
             const active = i === activeIdx;
             const probed = "reachable" in s;
@@ -351,7 +379,7 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
                     : "bg-zinc-900/50 text-zinc-600 border-white/5 opacity-50 hover:opacity-75"
                 }`}
               >
-                <span className="flex items-center gap-1.5 border-t-[#ad0000] border-r-[#ad0000] border-b-[#ad0000] border-l-[#ad0000]">
+                <span className="flex items-center gap-1.5">
                   {probed && (
                     reachable
                       ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />

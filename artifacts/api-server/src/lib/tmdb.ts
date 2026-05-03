@@ -67,10 +67,58 @@ export function stillUrl(path: string | null | undefined) {
 export interface EmbedSource {
   name: string;
   url: string;
+  isArabic?: boolean | null;
 }
 
-export function movieEmbedSources(tmdbId: number): EmbedSource[] {
+export interface EmbedOpts {
+  title?: string;
+  originalLanguage?: string;
+}
+
+function arabicMovieSources(title: string): EmbedSource[] {
+  const q = encodeURIComponent(title);
   return [
+    {
+      name: "أكوام",
+      url: `https://akwam.to/search?q=${q}`,
+      isArabic: true,
+    },
+    {
+      name: "سيما كلوب",
+      url: `https://cimaclub.com/?s=${q}`,
+      isArabic: true,
+    },
+    {
+      name: "ماي سيما",
+      url: `https://mycima.tv/search/${q}`,
+      isArabic: true,
+    },
+  ];
+}
+
+function arabicTvSources(title: string): EmbedSource[] {
+  const q = encodeURIComponent(title);
+  return [
+    {
+      name: "أكوام",
+      url: `https://akwam.to/search?q=${q}`,
+      isArabic: true,
+    },
+    {
+      name: "سيما كلوب",
+      url: `https://cimaclub.com/?s=${q}`,
+      isArabic: true,
+    },
+    {
+      name: "ماي سيما",
+      url: `https://mycima.tv/search/${q}`,
+      isArabic: true,
+    },
+  ];
+}
+
+export function movieEmbedSources(tmdbId: number, opts?: EmbedOpts): EmbedSource[] {
+  const international: EmbedSource[] = [
     { name: "Smashy",      url: `https://player.smashy.stream/movie/${tmdbId}` },
     { name: "AutoEmbed",   url: `https://player.autoembed.cc/embed/movie/${tmdbId}` },
     { name: "VidLink",     url: `https://vidlink.pro/movie/${tmdbId}?primaryColor=ad0000&secondaryColor=ffffff&iconColor=ffffff&autoplay=true` },
@@ -82,14 +130,20 @@ export function movieEmbedSources(tmdbId: number): EmbedSource[] {
     { name: "VidSrc Me",   url: `https://vidsrc.me/embed/movie?tmdb=${tmdbId}` },
     { name: "2Embed",      url: `https://www.2embed.cc/embed/${tmdbId}` },
   ];
+
+  if (opts?.originalLanguage === "ar" && opts.title) {
+    return [...arabicMovieSources(opts.title), ...international];
+  }
+  return international;
 }
 
 export function tvEpisodeEmbedSources(
   tmdbId: number,
   seasonNumber: number,
   episodeNumber: number,
+  opts?: EmbedOpts,
 ): EmbedSource[] {
-  return [
+  const international: EmbedSource[] = [
     {
       name: "Smashy",
       url: `https://player.smashy.stream/tv/${tmdbId}?s=${seasonNumber}&e=${episodeNumber}`,
@@ -131,6 +185,11 @@ export function tvEpisodeEmbedSources(
       url: `https://www.2embed.cc/embedtv/${tmdbId}&s=${seasonNumber}&e=${episodeNumber}`,
     },
   ];
+
+  if (opts?.originalLanguage === "ar" && opts.title) {
+    return [...arabicTvSources(opts.title), ...international];
+  }
+  return international;
 }
 
 export function movieEmbedUrl(tmdbId: number): string {

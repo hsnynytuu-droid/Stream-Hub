@@ -39,6 +39,8 @@ export interface MovieList {
 export interface EmbedSource {
   name: string;
   url: string;
+  /** True for Arabic-specialized sources (open externally, not as iframe) */
+  isArabic?: boolean | null;
 }
 
 export interface MovieDetails {

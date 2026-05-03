@@ -40,6 +40,12 @@ export const GetHomeResponse = zod.object({
       zod.object({
         name: zod.string(),
         url: zod.string(),
+        isArabic: zod
+          .boolean()
+          .nullish()
+          .describe(
+            "True for Arabic-specialized sources (open externally, not as iframe)",
+          ),
       }),
     ),
     recommendations: zod
@@ -374,6 +380,12 @@ export const GetMovieDetailsResponse = zod.object({
     zod.object({
       name: zod.string(),
       url: zod.string(),
+      isArabic: zod
+        .boolean()
+        .nullish()
+        .describe(
+          "True for Arabic-specialized sources (open externally, not as iframe)",
+        ),
     }),
   ),
   recommendations: zod
@@ -677,6 +689,12 @@ export const GetTvSeasonResponse = zod.object({
         zod.object({
           name: zod.string(),
           url: zod.string(),
+          isArabic: zod
+            .boolean()
+            .nullish()
+            .describe(
+              "True for Arabic-specialized sources (open externally, not as iframe)",
+            ),
         }),
       ),
     }),

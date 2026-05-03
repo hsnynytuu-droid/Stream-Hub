@@ -459,6 +459,10 @@ components:
           type: string
         url:
           type: string
+        isArabic:
+          type: boolean
+          nullable: true
+          description: "True for Arabic-specialized sources (open externally, not as iframe)"
 
     MovieDetails:
       type: object

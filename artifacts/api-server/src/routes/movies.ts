@@ -148,6 +148,7 @@ interface TmdbMovieDetails {
   runtime: number | null;
   tagline: string | null;
   genres: TmdbGenre[];
+  original_language: string;
 }
 
 router.get("/movies/:id", async (req, res): Promise<void> => {
@@ -156,6 +157,8 @@ router.get("/movies/:id", async (req, res): Promise<void> => {
     tmdb<TmdbMovieDetails>(`/movie/${params.id}`),
     tmdb<TmdbPaged<TmdbMovie>>(`/movie/${params.id}/recommendations`),
   ]);
+
+  const embedOpts = { title: details.title, originalLanguage: details.original_language };
 
   res.json(
     GetMovieDetailsResponse.parse({
@@ -171,7 +174,7 @@ router.get("/movies/:id", async (req, res): Promise<void> => {
       tagline: details.tagline,
       genres: details.genres,
       embedUrl: movieEmbedUrl(details.id),
-      embedSources: movieEmbedSources(details.id),
+      embedSources: movieEmbedSources(details.id, embedOpts),
       recommendations: recs.results.slice(0, 12).map(mapMovie),
     }),
   );

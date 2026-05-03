@@ -155,6 +155,7 @@ interface TmdbTvDetails {
   tagline: string | null;
   genres: TmdbGenre[];
   seasons: TmdbSeasonSummary[];
+  original_language: string;
 }
 
 router.get("/tv/:id", async (req, res): Promise<void> => {
@@ -219,9 +220,15 @@ interface TmdbSeasonDetails {
 
 router.get("/tv/:id/season/:seasonNumber", async (req, res): Promise<void> => {
   const params = GetTvSeasonParams.parse(req.params);
-  const data = await tmdb<TmdbSeasonDetails>(
-    `/tv/${params.id}/season/${params.seasonNumber}`,
-  );
+  const [data, showDetails] = await Promise.all([
+    tmdb<TmdbSeasonDetails>(`/tv/${params.id}/season/${params.seasonNumber}`),
+    tmdb<Pick<TmdbTvDetails, "original_language" | "name">>(`/tv/${params.id}`),
+  ]);
+
+  const embedOpts = {
+    title: showDetails.name,
+    originalLanguage: showDetails.original_language,
+  };
 
   res.json(
     GetTvSeasonResponse.parse({
@@ -246,6 +253,7 @@ router.get("/tv/:id/season/:seasonNumber", async (req, res): Promise<void> => {
           params.id,
           e.season_number,
           e.episode_number,
+          embedOpts,
         ),
       })),
     }),
