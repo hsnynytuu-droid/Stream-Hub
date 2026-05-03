@@ -1,11 +1,43 @@
 import { useGetMovieDownloads } from "@workspace/api-client-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Loader2, Download, Magnet, FileDown, ExternalLink, Info } from "lucide-react";
+import { Loader2, Download, FileDown, Info, Copy, Check } from "lucide-react";
+import { useState } from "react";
 
 interface DownloadDialogProps {
   movieId: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+}
+
+function CopyMagnetButton({ magnet }: { magnet: string }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(magnet).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  };
+
+  return (
+    <button
+      onClick={handleCopy}
+      className="inline-flex items-center gap-1.5 bg-zinc-700 hover:bg-zinc-600 text-white px-3 py-2 rounded-lg text-sm font-bold transition-colors border border-white/10"
+      title="نسخ رابط Magnet"
+    >
+      {copied ? (
+        <>
+          <Check className="w-4 h-4 text-emerald-400" />
+          <span className="text-emerald-400">تم النسخ</span>
+        </>
+      ) : (
+        <>
+          <Copy className="w-4 h-4" />
+          Magnet
+        </>
+      )}
+    </button>
+  );
 }
 
 export function DownloadDialog({ movieId, open, onOpenChange }: DownloadDialogProps) {
@@ -26,7 +58,7 @@ export function DownloadDialog({ movieId, open, onOpenChange }: DownloadDialogPr
             تنزيل الفيلم
           </DialogTitle>
           <DialogDescription className="text-white/60">
-            اختر الجودة المناسبة وحمّلها على جهازك. الترجمة العربية متاحة من داخل المشغل بعد المشاهدة.
+            اختر الجودة المناسبة ونزّل ملف التورنت مباشرةً على جهازك.
           </DialogDescription>
         </DialogHeader>
 
@@ -52,11 +84,16 @@ export function DownloadDialog({ movieId, open, onOpenChange }: DownloadDialogPr
 
         {data && data.available && data.options.length > 0 && (
           <>
-            <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-3 text-xs sm:text-sm text-blue-100 flex gap-2 mb-4">
-              <Info className="w-4 h-4 mt-0.5 flex-shrink-0 text-blue-300" />
-              <div className="space-y-1">
-                <p>تحتاج إلى برنامج تورنت مثل <strong>qBittorrent</strong> أو <strong>µTorrent</strong> لتنزيل الفيلم.</p>
-                <p className="text-blue-200/70">انسخ رابط Magnet ثم افتحه في برنامج التورنت، أو حمّل ملف Torrent مباشرة.</p>
+            {/* Instructions */}
+            <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-4 text-sm text-blue-100 flex gap-3 mb-2">
+              <Info className="w-5 h-5 mt-0.5 flex-shrink-0 text-blue-300" />
+              <div className="space-y-1.5">
+                <p className="font-bold">كيفية التنزيل:</p>
+                <ol className="space-y-1 text-blue-200/80 list-decimal list-inside">
+                  <li>اضغط <strong className="text-blue-100">تنزيل .torrent</strong> لتنزيل ملف التورنت مباشرةً</li>
+                  <li>افتح الملف ببرنامج <strong className="text-blue-100">qBittorrent</strong> أو <strong className="text-blue-100">µTorrent</strong></li>
+                  <li>أو اضغط <strong className="text-blue-100">نسخ Magnet</strong> وألصقه في برنامج التورنت</li>
+                </ol>
               </div>
             </div>
 
@@ -80,34 +117,28 @@ export function DownloadDialog({ movieId, open, onOpenChange }: DownloadDialogPr
                       )}
                     </div>
                   </div>
-                  <div className="flex gap-2">
-                    <a
-                      href={opt.magnet}
-                      className="inline-flex items-center gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground px-3 py-2 rounded-lg text-sm font-bold transition-colors"
-                    >
-                      <Magnet className="w-4 h-4" />
-                      Magnet
-                    </a>
+                  <div className="flex gap-2 flex-shrink-0">
                     {opt.torrentUrl && (
                       <a
                         href={opt.torrentUrl}
-                        target="_blank"
+                        download
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 bg-zinc-800 hover:bg-zinc-700 text-white px-3 py-2 rounded-lg text-sm font-bold transition-colors border border-white/10"
+                        className="inline-flex items-center gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground px-3 py-2 rounded-lg text-sm font-bold transition-colors"
                       >
                         <FileDown className="w-4 h-4" />
-                        Torrent
+                        تنزيل .torrent
                       </a>
                     )}
+                    <CopyMagnetButton magnet={opt.magnet} />
                   </div>
                 </div>
               ))}
             </div>
 
-            <div className="text-xs text-zinc-500 mt-4 flex items-center gap-1.5">
-              <ExternalLink className="w-3 h-3" />
-              <span>الروابط مقدّمة عبر شبكة YTS العامة</span>
-            </div>
+            <p className="text-xs text-zinc-500 mt-2 flex items-center gap-1.5">
+              <Info className="w-3 h-3" />
+              الروابط مقدّمة عبر شبكة YTS العامة
+            </p>
           </>
         )}
       </DialogContent>

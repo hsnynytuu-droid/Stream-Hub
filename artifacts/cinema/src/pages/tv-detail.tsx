@@ -7,7 +7,7 @@ import { MediaRail } from "@/components/media-rail";
 import { MediaCard } from "@/components/media-card";
 import { Player } from "@/components/player";
 import { Star, Calendar, Tv2, Play } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,14 @@ export default function TvDetail() {
       queryKey: ["/api/tv/", id] as any
     }
   });
+
+  // Auto-select first available season when show data loads (fixes Turkish/non-standard series)
+  useEffect(() => {
+    if (tv?.seasons && tv.seasons.length > 0) {
+      const first = tv.seasons[0];
+      if (first) setSelectedSeason(String(first.seasonNumber));
+    }
+  }, [tv?.id]);
 
   const { data: seasonData, isLoading: seasonLoading } = useGetTvSeason(Number(id), Number(selectedSeason), {
     query: {
