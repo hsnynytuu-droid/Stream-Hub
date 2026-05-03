@@ -70,6 +70,49 @@ export interface EmbedSource {
   isArabic?: boolean | null;
 }
 
+/**
+ * Hardcoded YouTube video IDs for Arabic series that are officially uploaded
+ * on YouTube but not available on international embed providers.
+ * Structure: { tmdbId: { season: { episode: youtubeVideoId } } }
+ */
+const YOUTUBE_TV_OVERRIDES: Record<number, Record<number, Record<number, string>>> = {
+  // مسلسل عمر بن الخطاب (Omar Ibn Al-Khattab) — قناة تلفزيون قطر الرسمية
+  58887: {
+    1: {
+      1:  "cu68afTJVlk",
+      2:  "UO-mGxqGhUc",
+      3:  "HxaeRdytSx8",
+      4:  "0dSvPixujFI",
+      5:  "cyKI6nZVGQQ",
+      6:  "Rn2lRGPg4gg",
+      7:  "gDCokG57ZeM",
+      8:  "gjoUHLAvmx8",
+      9:  "qe7APpD6B1w",
+      10: "Jr5dMumcKaU",
+      11: "nNK4es84vxI",
+      12: "_nkexHzMPGs",
+      13: "LKYXPkifeKs",
+      14: "qW8OP7tq2yc",
+      15: "OrbXoTzFgHI",
+      16: "vHMHpDPG6n0",
+      17: "Dd_qQ_myIxI",
+      18: "HyY6h-0Spyo",
+      19: "2j2TPA_k-TM",
+      20: "3ouQLU1hBN8",
+      21: "y9YN5-Lhu2w",
+      22: "OKXY24kQIxA",
+      23: "mEhp-_BhxQg",
+      24: "1DDPbVBzEcQ",
+      25: "n56UjGF3PNo",
+      26: "jiSWcPsjk5U",
+      27: "66lbDErXkns",
+      28: "1riRoyyxqR0",
+      29: "YkpPXO_r8P8",
+      30: "GumhWIuNP6k",
+    },
+  },
+};
+
 export interface EmbedOpts {
   title?: string;
   originalLanguage?: string;
@@ -182,10 +225,16 @@ export function tvEpisodeEmbedSources(
     { name: "2Embed",      url: `https://www.2embed.cc/embedtv/${tmdbId}&s=${seasonNumber}&e=${episodeNumber}` },
   ];
 
+  // YouTube override: highest priority — official uploads on YouTube for Arabic series
+  const ytId = YOUTUBE_TV_OVERRIDES[tmdbId]?.[seasonNumber]?.[episodeNumber];
+  const youtubeSources: EmbedSource[] = ytId
+    ? [{ name: "يوتيوب", url: `https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0` }]
+    : [];
+
   if (opts?.originalLanguage === "ar" && opts.title) {
-    return [...arabicTvSources(opts.title), ...internationalArabic];
+    return [...youtubeSources, ...arabicTvSources(opts.title), ...internationalArabic];
   }
-  return internationalDefault;
+  return [...youtubeSources, ...internationalDefault];
 }
 
 export function movieEmbedUrl(tmdbId: number): string {
