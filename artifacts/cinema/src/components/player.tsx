@@ -284,10 +284,9 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
             className={`w-full h-full border-0 transition-opacity duration-700 ${
               iframeStatus === "ok" || videoDetected ? "opacity-100" : "opacity-0"
             }`}
-            allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+            allow="autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-write"
             allowFullScreen
             referrerPolicy="no-referrer"
-            sandbox="allow-scripts allow-same-origin allow-forms allow-presentation allow-orientation-lock allow-popups allow-popups-to-escape-sandbox allow-pointer-lock allow-downloads"
             onLoad={handleIframeLoad}
           />
         )}
