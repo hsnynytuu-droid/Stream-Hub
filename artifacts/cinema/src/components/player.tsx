@@ -19,28 +19,21 @@ interface PlayerProps {
 }
 
 type ProbeStatus = "idle" | "probing" | "done";
-// "wait"   = iframe not loaded yet
-// "loaded" = iframe onLoad fired (page delivered — may be blank/error)
-// "switch" = auto-switching to next
-type IframeStatus = "wait" | "loaded" | "switch";
+type IframeStatus = "wait" | "loaded";
 
 const PROBE_TIMEOUT_MS = 6000;
-const AUTO_SWITCH_MS = 12_000;
 
-/** Probe a URL from the browser to check if it is reachable.
- *  Uses no-cors so CORS errors look like "opaque" responses rather than failures,
- *  while actual network errors (DNS fail, geo-block) throw TypeError. */
-async function clientProbe(url: string): Promise<ProbeResult & { reachable: boolean }> {
+async function clientProbe(url: string): Promise<{ reachable: boolean; latencyMs: number }> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
   const start = Date.now();
   try {
     await fetch(url, { mode: "no-cors", method: "HEAD", signal: controller.signal });
     clearTimeout(timer);
-    return { name: "", url, reachable: true, latencyMs: Date.now() - start };
+    return { reachable: true, latencyMs: Date.now() - start };
   } catch {
     clearTimeout(timer);
-    return { name: "", url, reachable: false, latencyMs: Date.now() - start };
+    return { reachable: false, latencyMs: Date.now() - start };
   }
 }
 
@@ -62,23 +55,18 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
   const [results, setResults] = useState<ProbeResult[]>([]);
   const [activeIdx, setActiveIdx] = useState(0);
   const [iframeStatus, setIframeStatus] = useState<IframeStatus>("wait");
-  const [countdown, setCountdown] = useState<number | null>(null);
   const [videoDetected, setVideoDetected] = useState(false);
-  // Click guard: absorb the first click on the iframe to prevent ad-redirect
   const [iframeUnlocked, setIframeUnlocked] = useState(false);
 
-  const switchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const cdIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
-  // Ordered sources: probed results first (reachable before unreachable), else raw
   const ordered: (EmbedSource & Partial<ProbeResult>)[] =
     results.length > 0 ? results : rawSources;
 
   const current = ordered[activeIdx] ?? ordered[0]!;
   const reachableCount = results.filter((r) => r.reachable).length;
 
-  // ── Client-side probe on open ───────────────────────────────────────────────
+  // ── Client-side probe on open ──────────────────────────────────────────────
   useEffect(() => {
     let cancelled = false;
     setProbeStatus("probing");
@@ -110,65 +98,28 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [embedUrl]);
 
-  // ── Auto-switch timer when activeIdx changes ───────────────────────────────
+  // ── Reset when source changes ──────────────────────────────────────────────
   useEffect(() => {
     if (probeStatus !== "done") return;
     setIframeStatus("wait");
     setVideoDetected(false);
     setIframeUnlocked(false);
-
-    if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
-    if (cdIntervalRef.current) clearInterval(cdIntervalRef.current);
-
-    let secs = Math.floor(AUTO_SWITCH_MS / 1000);
-    setCountdown(secs);
-
-    cdIntervalRef.current = setInterval(() => {
-      secs -= 1;
-      setCountdown(secs > 0 ? secs : null);
-      if (secs <= 0 && cdIntervalRef.current) clearInterval(cdIntervalRef.current);
-    }, 1000);
-
-    switchTimerRef.current = setTimeout(() => {
-      if (cdIntervalRef.current) clearInterval(cdIntervalRef.current);
-      setCountdown(null);
-      setIframeStatus("switch");
-      const list = results.length > 0 ? results : rawSources.map(s => ({ ...s, reachable: true, latencyMs: 0 }));
-      for (let i = 1; i < list.length; i++) {
-        const idx = (activeIdx + i) % list.length;
-        const item = list[idx];
-        if (!item) continue;
-        if (!("reachable" in item) || (item as ProbeResult).reachable) {
-          setActiveIdx(idx);
-          return;
-        }
-      }
-    }, AUTO_SWITCH_MS);
-
-    return () => {
-      if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
-      if (cdIntervalRef.current) clearInterval(cdIntervalRef.current);
-    };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeIdx, probeStatus]);
 
-  // ── PostMessage listener: cancel auto-switch only when video is confirmed ───
+  // ── PostMessage: detect real video playback ────────────────────────────────
   useEffect(() => {
     const handler = (ev: MessageEvent) => {
       try {
         const data = typeof ev.data === "string" ? JSON.parse(ev.data) : ev.data;
-        const isVideoEvent =
+        if (
           data?.event === "ready" ||
           data?.event === "playing" ||
           data?.event === "timeupdate" ||
           data?.type === "video" ||
-          typeof data?.currentTime === "number";
-        if (isVideoEvent) {
+          typeof data?.currentTime === "number"
+        ) {
           setVideoDetected(true);
-          // Only NOW cancel the auto-switch — confirmed real playback
-          if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
-          if (cdIntervalRef.current) clearInterval(cdIntervalRef.current);
-          setCountdown(null);
         }
       } catch {}
     };
@@ -188,27 +139,19 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
     return () => window.removeEventListener("beforeunload", handler);
   }, []);
 
-  // ── iframe onLoad: show content but KEEP the auto-switch timer running ─────
-  // An error/blank page also fires onLoad — we only confirm success via postMessage.
   const handleIframeLoad = useCallback(() => {
     setIframeStatus("loaded");
-    // Intentionally NOT cancelling the switch timer here.
-    // Timer stays alive until postMessage confirms real video, or time runs out.
   }, []);
 
   const handleManualSwitch = useCallback((idx: number) => {
-    if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
-    if (cdIntervalRef.current) clearInterval(cdIntervalRef.current);
-    setCountdown(null);
     setVideoDetected(false);
     setActiveIdx(idx);
   }, []);
 
   const handleSkipNext = useCallback(() => {
-    const list = ordered;
-    for (let i = 1; i < list.length; i++) {
-      const idx = (activeIdx + i) % list.length;
-      const item = list[idx];
+    for (let i = 1; i < ordered.length; i++) {
+      const idx = (activeIdx + i) % ordered.length;
+      const item = ordered[idx];
       if (!item) continue;
       const probed = "reachable" in item;
       if (!probed || (item as ProbeResult).reachable) {
@@ -224,9 +167,7 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
     return !probed || (s as ProbeResult).reachable;
   });
 
-  // ── Render ─────────────────────────────────────────────────────────────────
   const isProbing = probeStatus !== "done";
-  const showIframe = !isProbing && iframeStatus !== "switch";
 
   return (
     <div className="space-y-3">
@@ -256,31 +197,16 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
           </div>
         )}
 
-        {/* Waiting for iframe (before first load) */}
-        {!isProbing && iframeStatus === "wait" && !videoDetected && (
+        {/* Waiting for iframe to load */}
+        {!isProbing && iframeStatus === "wait" && (
           <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-zinc-950 gap-3 pointer-events-none">
             <Loader2 className="w-10 h-10 text-primary animate-spin" />
-            <div className="text-center">
-              <p className="text-zinc-200 text-sm font-semibold">{current.name}</p>
-              {countdown !== null && countdown > 0 && (
-                <p className="text-zinc-500 text-xs mt-1">
-                  تبديل تلقائي خلال <span className="text-yellow-400 font-bold">{countdown}</span>ث إذا لم يستجب
-                </p>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Switching overlay */}
-        {!isProbing && iframeStatus === "switch" && (
-          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-zinc-950 gap-3">
-            <RefreshCw className="w-10 h-10 text-yellow-400 animate-spin" />
-            <p className="text-zinc-200 text-sm">جاري التبديل للسيرفر التالي…</p>
+            <p className="text-zinc-200 text-sm font-semibold">{current.name}</p>
           </div>
         )}
 
         {/* Actual iframe */}
-        {showIframe && (
+        {!isProbing && (
           <iframe
             ref={iframeRef}
             key={`${current.url}-${activeIdx}`}
@@ -296,20 +222,7 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
           />
         )}
 
-        {/* Countdown badge — shown over the loaded iframe so user can see auto-switch timer */}
-        {!isProbing && iframeStatus === "loaded" && !videoDetected && countdown !== null && countdown > 0 && (
-          <div className="absolute bottom-3 left-3 z-20 pointer-events-none">
-            <div className="flex items-center gap-1.5 bg-black/70 backdrop-blur-sm border border-white/15 rounded-lg px-2.5 py-1.5">
-              <RefreshCw className="w-3 h-3 text-yellow-400 animate-spin" />
-              <span className="text-yellow-300 text-xs font-bold">{countdown}ث</span>
-              <span className="text-zinc-400 text-xs">← تبديل تلقائي</span>
-            </div>
-          </div>
-        )}
-
-        {/* Click guard: absorbs the first click which embed ad-code uses to hijack page navigation.
-            After the user's first intentional click here, the guard disappears and
-            subsequent clicks go directly to the video player controls. */}
+        {/* Click guard: absorbs the first click to prevent ad-redirect hijacking */}
         {!isProbing && iframeStatus === "loaded" && !iframeUnlocked && (
           <div
             className="absolute inset-0 z-10 flex items-center justify-center cursor-pointer"
@@ -347,7 +260,6 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
                 onClick={handleSkipNext}
                 disabled={!hasAltReachable}
                 className="flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg bg-yellow-500/15 text-yellow-300 hover:bg-yellow-500/25 border border-yellow-500/30 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                title="تخطّ إلى السيرفر التالي"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 لا يعمل؟ تخطّ → التالي
@@ -360,7 +272,7 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
           </div>
         </div>
 
-        {/* Arabic sources — shown first for Arabic content */}
+        {/* Arabic sources */}
         {arabicSources.length > 0 && (
           <div className="space-y-2">
             <p className="text-xs text-zinc-400 flex items-center gap-1.5">
