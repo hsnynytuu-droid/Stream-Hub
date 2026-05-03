@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle2, ExternalLink, Loader2, RefreshCw, Shield, Wifi, XCircle, Zap } from "lucide-react";
+import { AlertCircle, CheckCircle2, ExternalLink, Loader2, Play, RefreshCw, Shield, Wifi, XCircle, Zap } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export interface EmbedSource {
@@ -66,6 +66,8 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
   const [iframeStatus, setIframeStatus] = useState<IframeStatus>("wait");
   const [countdown, setCountdown] = useState<number | null>(null);
   const [videoDetected, setVideoDetected] = useState(false);
+  // Click guard: absorb the first click on the iframe to prevent ad-redirect
+  const [iframeUnlocked, setIframeUnlocked] = useState(false);
 
   const switchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cdIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -85,6 +87,7 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
     setResults([]);
     setActiveIdx(0);
     setVideoDetected(false);
+    setIframeUnlocked(false);
 
     Promise.all(
       rawSources.map(async (src) => {
@@ -115,6 +118,7 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
     if (probeStatus !== "done") return;
     setIframeStatus("wait");
     setVideoDetected(false);
+    setIframeUnlocked(false);
 
     // clear old timers
     if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
@@ -294,9 +298,25 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
             allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
             allowFullScreen
             referrerPolicy="no-referrer"
-            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-pointer-lock allow-downloads allow-presentation allow-orientation-lock"
             onLoad={handleIframeLoad}
           />
+        )}
+
+        {/* Click guard: absorbs the first click which embed ad-code uses to hijack page navigation.
+            After the user's first intentional click here, the guard disappears and
+            subsequent clicks go directly to the video player controls. */}
+        {!isProbing && iframeStatus === "ok" && !iframeUnlocked && (
+          <div
+            className="absolute inset-0 z-10 flex items-center justify-center cursor-pointer"
+            style={{ background: "transparent" }}
+            onClick={() => setIframeUnlocked(true)}
+            title="انقر للتفاعل مع المشغّل"
+          >
+            <div className="flex flex-col items-center gap-2 bg-black/50 rounded-2xl px-5 py-4 backdrop-blur-sm border border-white/10 pointer-events-none select-none">
+              <Play className="w-10 h-10 text-white" fill="white" />
+              <span className="text-white text-xs font-medium">انقر للتفاعل</span>
+            </div>
+          </div>
         )}
       </div>
       {/* ── Controls bar ── */}
