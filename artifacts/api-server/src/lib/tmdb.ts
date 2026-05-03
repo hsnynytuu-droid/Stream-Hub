@@ -71,6 +71,8 @@ export interface EmbedSource {
 
 export function movieEmbedSources(tmdbId: number): EmbedSource[] {
   return [
+    { name: "Smashy",      url: `https://player.smashy.stream/movie/${tmdbId}` },
+    { name: "AutoEmbed",   url: `https://player.autoembed.cc/embed/movie/${tmdbId}` },
     { name: "VidLink",     url: `https://vidlink.pro/movie/${tmdbId}?primaryColor=ad0000&secondaryColor=ffffff&iconColor=ffffff&autoplay=true` },
     { name: "VidJoy",      url: `https://vidjoy.pro/embed/movie/${tmdbId}` },
     { name: "VidSrc XYZ",  url: `https://vidsrc.xyz/embed/movie?tmdb=${tmdbId}` },
@@ -79,7 +81,6 @@ export function movieEmbedSources(tmdbId: number): EmbedSource[] {
     { name: "VidSrc In",   url: `https://vidsrc.in/embed/movie?tmdb=${tmdbId}` },
     { name: "VidSrc Me",   url: `https://vidsrc.me/embed/movie?tmdb=${tmdbId}` },
     { name: "2Embed",      url: `https://www.2embed.cc/embed/${tmdbId}` },
-    { name: "MoviesAPI",   url: `https://moviesapi.club/movie/${tmdbId}` },
   ];
 }
 
@@ -89,6 +90,14 @@ export function tvEpisodeEmbedSources(
   episodeNumber: number,
 ): EmbedSource[] {
   return [
+    {
+      name: "Smashy",
+      url: `https://player.smashy.stream/tv/${tmdbId}?s=${seasonNumber}&e=${episodeNumber}`,
+    },
+    {
+      name: "AutoEmbed",
+      url: `https://player.autoembed.cc/embed/tv/${tmdbId}/${seasonNumber}/${episodeNumber}`,
+    },
     {
       name: "VidLink",
       url: `https://vidlink.pro/tv/${tmdbId}/${seasonNumber}/${episodeNumber}?primaryColor=ad0000&secondaryColor=ffffff&iconColor=ffffff&autoplay=true`,
@@ -120,10 +129,6 @@ export function tvEpisodeEmbedSources(
     {
       name: "2Embed",
       url: `https://www.2embed.cc/embedtv/${tmdbId}&s=${seasonNumber}&e=${episodeNumber}`,
-    },
-    {
-      name: "MoviesAPI",
-      url: `https://moviesapi.club/tv/${tmdbId}-${seasonNumber}-${episodeNumber}`,
     },
   ];
 }
