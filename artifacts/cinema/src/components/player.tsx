@@ -168,6 +168,11 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
   });
 
   const isProbing = probeStatus !== "done";
+  // YouTube embeds have their own play button — no click guard needed, and no popup ads
+  const isYouTube = current.url.includes("youtube.com/embed");
+  // Derive the watch URL for "open in YouTube" link
+  const ytVideoId = isYouTube ? current.url.split("/embed/")[1]?.split("?")[0] : null;
+  const ytWatchUrl = ytVideoId ? `https://www.youtube.com/watch?v=${ytVideoId}` : null;
 
   return (
     <div className="space-y-3">
@@ -217,13 +222,14 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
             }`}
             allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
             allowFullScreen
-            referrerPolicy="no-referrer"
+            referrerPolicy={isYouTube ? "strict-origin-when-cross-origin" : "no-referrer"}
             onLoad={handleIframeLoad}
           />
         )}
 
-        {/* Click guard: absorbs the first click to prevent ad-redirect hijacking */}
-        {!isProbing && iframeStatus === "loaded" && !iframeUnlocked && (
+        {/* Click guard: only for non-YouTube embeds to block popup ad redirects.
+            YouTube has its own safe player UI — no guard needed there. */}
+        {!isProbing && iframeStatus === "loaded" && !iframeUnlocked && !isYouTube && (
           <div
             className="absolute inset-0 z-10 flex items-center justify-center cursor-pointer"
             style={{ background: "transparent" }}
@@ -235,6 +241,19 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
               <span className="text-white text-xs font-medium">انقر للتفاعل</span>
             </div>
           </div>
+        )}
+
+        {/* YouTube fallback button — always visible in corner for YouTube sources */}
+        {!isProbing && isYouTube && ytWatchUrl && iframeStatus === "loaded" && (
+          <a
+            href={ytWatchUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="absolute bottom-3 left-3 z-20 flex items-center gap-1.5 bg-red-600/90 hover:bg-red-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg backdrop-blur-sm border border-red-500/50 transition-all"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            فتح في يوتيوب
+          </a>
         )}
       </div>
 
