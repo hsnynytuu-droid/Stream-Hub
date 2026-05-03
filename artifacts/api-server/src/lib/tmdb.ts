@@ -147,11 +147,11 @@ export function tvEpisodeEmbedSources(
   episodeNumber: number,
   opts?: EmbedOpts,
 ): EmbedSource[] {
-  // For Arabic content: VidSrcPM + VidSrc.to family first — best Arabic series coverage.
+  // For Arabic content: VidSrc.to confirmed m3u8 stream for Arabic series — put it first.
   const internationalArabic: EmbedSource[] = [
-    { name: "VidSrc PM",   url: `https://vidsrc.pm/embed/tv/${tmdbId}/${seasonNumber}/${episodeNumber}` },
     { name: "VidSrc To",   url: `https://vidsrc.to/embed/tv/${tmdbId}/${seasonNumber}/${episodeNumber}` },
     { name: "NontonGo",    url: `https://nontongo.win/embed/tv/${tmdbId}/${seasonNumber}/${episodeNumber}` },
+    { name: "VidSrc PM",   url: `https://vidsrc.pm/embed/tv/${tmdbId}/${seasonNumber}/${episodeNumber}` },
     { name: "PStream",     url: `https://pstream.net/embed/tv/${tmdbId}/${seasonNumber}/${episodeNumber}` },
     { name: "Autoembed2",  url: `https://autoembed.co/tv/tmdb/${tmdbId}-${seasonNumber}-${episodeNumber}` },
     { name: "VidSrc Me",   url: `https://vidsrc.me/embed/tv?tmdb=${tmdbId}&season=${seasonNumber}&episode=${episodeNumber}` },

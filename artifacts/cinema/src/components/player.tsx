@@ -19,13 +19,13 @@ interface PlayerProps {
 }
 
 type ProbeStatus = "idle" | "probing" | "done";
-// "ok"     = iframe onload fired (page delivered, may or may not have video)
-// "wait"   = waiting for iframe to load
+// "wait"   = iframe not loaded yet
+// "loaded" = iframe onLoad fired (page delivered — may be blank/error)
 // "switch" = auto-switching to next
-type IframeStatus = "wait" | "ok" | "switch";
+type IframeStatus = "wait" | "loaded" | "switch";
 
 const PROBE_TIMEOUT_MS = 6000;
-const AUTO_SWITCH_MS = 10_000;
+const AUTO_SWITCH_MS = 12_000;
 
 /** Probe a URL from the browser to check if it is reachable.
  *  Uses no-cors so CORS errors look like "opaque" responses rather than failures,
@@ -35,8 +35,6 @@ async function clientProbe(url: string): Promise<ProbeResult & { reachable: bool
   const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
   const start = Date.now();
   try {
-    // no-cors: CORS-blocked servers still respond "opaque" (reachable)
-    // Only real network failures throw
     await fetch(url, { mode: "no-cors", method: "HEAD", signal: controller.signal });
     clearTimeout(timer);
     return { name: "", url, reachable: true, latencyMs: Date.now() - start };
@@ -96,7 +94,6 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
       }),
     ).then((rs) => {
       if (cancelled) return;
-      // Sort: reachable first by latency, then unreachable
       const sorted = [...rs].sort((a, b) => {
         if (a.reachable && !b.reachable) return -1;
         if (!a.reachable && b.reachable) return 1;
@@ -120,7 +117,6 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
     setVideoDetected(false);
     setIframeUnlocked(false);
 
-    // clear old timers
     if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
     if (cdIntervalRef.current) clearInterval(cdIntervalRef.current);
 
@@ -137,7 +133,6 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
       if (cdIntervalRef.current) clearInterval(cdIntervalRef.current);
       setCountdown(null);
       setIframeStatus("switch");
-      // Pick next reachable source
       const list = results.length > 0 ? results : rawSources.map(s => ({ ...s, reachable: true, latencyMs: 0 }));
       for (let i = 1; i < list.length; i++) {
         const idx = (activeIdx + i) % list.length;
@@ -148,7 +143,6 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
           return;
         }
       }
-      // No more reachable sources — reset to show error
     }, AUTO_SWITCH_MS);
 
     return () => {
@@ -158,10 +152,9 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeIdx, probeStatus]);
 
-  // ── PostMessage listener: some embed players broadcast "playing" events ─────
+  // ── PostMessage listener: cancel auto-switch only when video is confirmed ───
   useEffect(() => {
     const handler = (ev: MessageEvent) => {
-      // Many embed players send these. If we get any meaningful message, cancel auto-switch.
       try {
         const data = typeof ev.data === "string" ? JSON.parse(ev.data) : ev.data;
         const isVideoEvent =
@@ -172,6 +165,7 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
           typeof data?.currentTime === "number";
         if (isVideoEvent) {
           setVideoDetected(true);
+          // Only NOW cancel the auto-switch — confirmed real playback
           if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
           if (cdIntervalRef.current) clearInterval(cdIntervalRef.current);
           setCountdown(null);
@@ -194,13 +188,12 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
     return () => window.removeEventListener("beforeunload", handler);
   }, []);
 
+  // ── iframe onLoad: show content but KEEP the auto-switch timer running ─────
+  // An error/blank page also fires onLoad — we only confirm success via postMessage.
   const handleIframeLoad = useCallback(() => {
-    setIframeStatus("ok");
-    // Cancel the auto-switch timer as soon as the iframe loads.
-    // If the player shows an error, the user can manually press "Skip".
-    if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
-    if (cdIntervalRef.current) clearInterval(cdIntervalRef.current);
-    setCountdown(null);
+    setIframeStatus("loaded");
+    // Intentionally NOT cancelling the switch timer here.
+    // Timer stays alive until postMessage confirms real video, or time runs out.
   }, []);
 
   const handleManualSwitch = useCallback((idx: number) => {
@@ -233,6 +226,7 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
 
   // ── Render ─────────────────────────────────────────────────────────────────
   const isProbing = probeStatus !== "done";
+  const showIframe = !isProbing && iframeStatus !== "switch";
 
   return (
     <div className="space-y-3">
@@ -262,7 +256,7 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
           </div>
         )}
 
-        {/* Loading overlay (iframe waiting) */}
+        {/* Waiting for iframe (before first load) */}
         {!isProbing && iframeStatus === "wait" && !videoDetected && (
           <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-zinc-950 gap-3 pointer-events-none">
             <Loader2 className="w-10 h-10 text-primary animate-spin" />
@@ -286,14 +280,14 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
         )}
 
         {/* Actual iframe */}
-        {!isProbing && (
+        {showIframe && (
           <iframe
             ref={iframeRef}
             key={`${current.url}-${activeIdx}`}
             src={current.url}
             title={title ?? "Video Player"}
             className={`w-full h-full border-0 transition-opacity duration-700 ${
-              iframeStatus === "ok" || videoDetected ? "opacity-100" : "opacity-0"
+              iframeStatus === "loaded" || videoDetected ? "opacity-100" : "opacity-0"
             }`}
             allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
             allowFullScreen
@@ -302,10 +296,21 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
           />
         )}
 
+        {/* Countdown badge — shown over the loaded iframe so user can see auto-switch timer */}
+        {!isProbing && iframeStatus === "loaded" && !videoDetected && countdown !== null && countdown > 0 && (
+          <div className="absolute bottom-3 left-3 z-20 pointer-events-none">
+            <div className="flex items-center gap-1.5 bg-black/70 backdrop-blur-sm border border-white/15 rounded-lg px-2.5 py-1.5">
+              <RefreshCw className="w-3 h-3 text-yellow-400 animate-spin" />
+              <span className="text-yellow-300 text-xs font-bold">{countdown}ث</span>
+              <span className="text-zinc-400 text-xs">← تبديل تلقائي</span>
+            </div>
+          </div>
+        )}
+
         {/* Click guard: absorbs the first click which embed ad-code uses to hijack page navigation.
             After the user's first intentional click here, the guard disappears and
             subsequent clicks go directly to the video player controls. */}
-        {!isProbing && iframeStatus === "ok" && !iframeUnlocked && (
+        {!isProbing && iframeStatus === "loaded" && !iframeUnlocked && (
           <div
             className="absolute inset-0 z-10 flex items-center justify-center cursor-pointer"
             style={{ background: "transparent" }}
@@ -319,6 +324,7 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
           </div>
         )}
       </div>
+
       {/* ── Controls bar ── */}
       <div className="rounded-xl border border-white/10 bg-zinc-900/70 backdrop-blur p-3 sm:p-4 space-y-3">
         {/* Status row */}
