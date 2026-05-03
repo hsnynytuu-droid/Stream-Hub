@@ -192,8 +192,11 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
 
   const handleIframeLoad = useCallback(() => {
     setIframeStatus("ok");
-    // Don't cancel the auto-switch timer yet — the iframe "loads" even when showing error page.
-    // We cancel only if postMessage confirms video is playing.
+    // Cancel the auto-switch timer as soon as the iframe loads.
+    // If the player shows an error, the user can manually press "Skip".
+    if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
+    if (cdIntervalRef.current) clearInterval(cdIntervalRef.current);
+    setCountdown(null);
   }, []);
 
   const handleManualSwitch = useCallback((idx: number) => {
