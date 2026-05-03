@@ -23,8 +23,8 @@ type ProbeStatus = "idle" | "probing" | "done";
 // "switch" = auto-switching to next
 type IframeStatus = "wait" | "ok" | "switch";
 
-const PROBE_TIMEOUT_MS = 5000;
-const AUTO_SWITCH_MS = 16_000;
+const PROBE_TIMEOUT_MS = 6000;
+const AUTO_SWITCH_MS = 10_000;
 
 /** Probe a URL from the browser to check if it is reachable.
  *  Uses no-cors so CORS errors look like "opaque" responses rather than failures,
@@ -200,16 +200,19 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
     setActiveIdx(idx);
   }, []);
 
-  const handleRetry = useCallback(() => {
-    setVideoDetected(false);
-    setIframeStatus("wait");
-    setActiveIdx((i) => i); // trigger re-render / timer reset via effect dep
-    // force same index re-mount by toggling
-    setActiveIdx((i) => {
-      const reset = i; // same index triggers useEffect via key change below
-      return reset;
-    });
-  }, []);
+  const handleSkipNext = useCallback(() => {
+    const list = ordered;
+    for (let i = 1; i <= list.length; i++) {
+      const idx = (activeIdx + i) % list.length;
+      const item = list[idx];
+      if (!item) continue;
+      const probed = "reachable" in item;
+      if (!probed || (item as ProbeResult).reachable) {
+        handleManualSwitch(idx);
+        return;
+      }
+    }
+  }, [activeIdx, ordered, handleManualSwitch]);
 
   // ── Render ─────────────────────────────────────────────────────────────────
   const isProbing = probeStatus !== "done";
@@ -278,7 +281,7 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
             allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
             allowFullScreen
             referrerPolicy="no-referrer"
-            sandbox="allow-scripts allow-same-origin allow-forms allow-presentation allow-orientation-lock"
+            sandbox="allow-scripts allow-same-origin allow-forms allow-presentation allow-orientation-lock allow-popups allow-popups-to-escape-sandbox allow-pointer-lock allow-downloads"
             onLoad={handleIframeLoad}
           />
         )}
@@ -295,18 +298,20 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
                 : videoDetected
                 ? "الفيديو يعمل بنجاح"
                 : reachableCount > 0
-                ? `${reachableCount} سيرفر متاح — إذا لم يعمل المشغل سيتبدّل تلقائياً`
-                : "تعذّر الوصول لجميع السيرفرات — جرّب يدوياً"}
+                ? `${reachableCount} سيرفر متاح — إذا لم يعمل، اضغط "تخطّ"`
+                : "تعذّر الوصول لجميع السيرفرات. جرّب VPN أو سيرفر يدوياً."}
             </span>
           </div>
           <div className="flex items-center gap-3 flex-shrink-0">
-            {iframeStatus === "ok" && !videoDetected && (
+            {!isProbing && (
               <button
-                onClick={handleRetry}
-                className="flex items-center gap-1.5 text-xs text-yellow-400 hover:text-yellow-300 transition-colors"
+                onClick={handleSkipNext}
+                disabled={ordered.length < 2}
+                className="flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg bg-yellow-500/15 text-yellow-300 hover:bg-yellow-500/25 border border-yellow-500/30 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                title="تخطّ إلى السيرفر التالي"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
-                سيرفر لا يعمل؟ تبديل
+                لا يعمل؟ تخطّ → التالي
               </button>
             )}
             <div className="flex items-center gap-1.5 text-xs text-emerald-400">

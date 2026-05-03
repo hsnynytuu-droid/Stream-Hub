@@ -71,15 +71,15 @@ export interface EmbedSource {
 
 export function movieEmbedSources(tmdbId: number): EmbedSource[] {
   return [
+    { name: "Smashy",      url: `https://player.smashy.stream/movie/${tmdbId}` },
+    { name: "AutoEmbed",   url: `https://player.autoembed.cc/embed/movie/${tmdbId}` },
     { name: "VidSrc To",   url: `https://vidsrc.to/embed/movie/${tmdbId}` },
     { name: "VidSrc Me",   url: `https://vidsrc.me/embed/movie?tmdb=${tmdbId}` },
     { name: "VidSrc XYZ",  url: `https://vidsrc.xyz/embed/movie?tmdb=${tmdbId}` },
     { name: "MoviesAPI",   url: `https://moviesapi.club/movie/${tmdbId}` },
     { name: "2Embed",      url: `https://www.2embed.cc/embed/${tmdbId}` },
     { name: "Videasy",     url: `https://player.videasy.net/movie/${tmdbId}` },
-    { name: "VidSrc CC",   url: `https://vidsrc.cc/v2/embed/movie/${tmdbId}` },
     { name: "Cineby",      url: `https://www.cineby.app/movie/${tmdbId}?autoplay=1` },
-    { name: "EmbedSU",     url: `https://embed.su/embed/movie/${tmdbId}` },
   ];
 }
 
@@ -89,6 +89,14 @@ export function tvEpisodeEmbedSources(
   episodeNumber: number,
 ): EmbedSource[] {
   return [
+    {
+      name: "Smashy",
+      url: `https://player.smashy.stream/tv/${tmdbId}?s=${seasonNumber}&e=${episodeNumber}`,
+    },
+    {
+      name: "AutoEmbed",
+      url: `https://player.autoembed.cc/embed/tv/${tmdbId}/${seasonNumber}/${episodeNumber}`,
+    },
     {
       name: "VidSrc To",
       url: `https://vidsrc.to/embed/tv/${tmdbId}/${seasonNumber}/${episodeNumber}`,
@@ -114,16 +122,8 @@ export function tvEpisodeEmbedSources(
       url: `https://player.videasy.net/tv/${tmdbId}/${seasonNumber}/${episodeNumber}`,
     },
     {
-      name: "VidSrc CC",
-      url: `https://vidsrc.cc/v2/embed/tv/${tmdbId}/${seasonNumber}/${episodeNumber}`,
-    },
-    {
       name: "Cineby",
       url: `https://www.cineby.app/tv/${tmdbId}?season=${seasonNumber}&episode=${episodeNumber}&autoplay=1`,
-    },
-    {
-      name: "EmbedSU",
-      url: `https://embed.su/embed/tv/${tmdbId}/${seasonNumber}/${episodeNumber}`,
     },
   ];
 }
