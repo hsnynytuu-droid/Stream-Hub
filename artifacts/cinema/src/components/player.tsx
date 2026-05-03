@@ -202,7 +202,7 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
 
   const handleSkipNext = useCallback(() => {
     const list = ordered;
-    for (let i = 1; i <= list.length; i++) {
+    for (let i = 1; i < list.length; i++) {
       const idx = (activeIdx + i) % list.length;
       const item = list[idx];
       if (!item) continue;
@@ -213,6 +213,12 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
       }
     }
   }, [activeIdx, ordered, handleManualSwitch]);
+
+  const hasAltReachable = ordered.some((s, i) => {
+    if (i === activeIdx) return false;
+    const probed = "reachable" in s;
+    return !probed || (s as ProbeResult).reachable;
+  });
 
   // ── Render ─────────────────────────────────────────────────────────────────
   const isProbing = probeStatus !== "done";
@@ -306,7 +312,7 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
             {!isProbing && (
               <button
                 onClick={handleSkipNext}
-                disabled={ordered.length < 2}
+                disabled={!hasAltReachable}
                 className="flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg bg-yellow-500/15 text-yellow-300 hover:bg-yellow-500/25 border border-yellow-500/30 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 title="تخطّ إلى السيرفر التالي"
               >
