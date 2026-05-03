@@ -142,6 +142,7 @@ export default function MovieDetail() {
             embedUrl={movie.embedUrl}
             sources={movie.embedSources}
             title={movie.title}
+            youtubeSearchUrl={`/api/youtube/movie/${movie.id}`}
           />
         </DialogContent>
       </Dialog>

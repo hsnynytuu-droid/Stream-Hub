@@ -16,6 +16,7 @@ interface PlayerProps {
   embedUrl: string;
   title?: string;
   sources?: EmbedSource[];
+  youtubeSearchUrl?: string;
 }
 
 type ProbeStatus = "idle" | "probing" | "done";
@@ -44,7 +45,7 @@ function latencyBadge(ms: number) {
   return { text: "بطيء", cls: "text-red-400" };
 }
 
-export function Player({ embedUrl, title, sources }: PlayerProps) {
+export function Player({ embedUrl, title, sources, youtubeSearchUrl }: PlayerProps) {
   const allSources: EmbedSource[] =
     sources && sources.length > 0 ? sources : [{ name: "سيرفر 1", url: embedUrl }];
 
@@ -57,8 +58,12 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
   const [iframeStatus, setIframeStatus] = useState<IframeStatus>("wait");
   const [videoDetected, setVideoDetected] = useState(false);
   const [iframeUnlocked, setIframeUnlocked] = useState(false);
+  // Discovered YouTube source from dynamic backend search
+  const [discoveredYt, setDiscoveredYt] = useState<ProbeResult | null>(null);
 
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  // Track whether user manually picked a source (so we don't override their choice)
+  const userPickedRef = useRef(false);
 
   const ordered: (EmbedSource & Partial<ProbeResult>)[] =
     results.length > 0 ? results : rawSources;
@@ -69,8 +74,10 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
   // ── Client-side probe on open ──────────────────────────────────────────────
   useEffect(() => {
     let cancelled = false;
+    userPickedRef.current = false;
     setProbeStatus("probing");
     setResults([]);
+    setDiscoveredYt(null);
     setActiveIdx(0);
     setVideoDetected(false);
     setIframeUnlocked(false);
@@ -97,6 +104,48 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
     return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [embedUrl]);
+
+  // ── Dynamic YouTube discovery ───────────────────────────────────────────────
+  // Runs independently — when found, injects YouTube as #1 source
+  useEffect(() => {
+    if (!youtubeSearchUrl) return;
+    let cancelled = false;
+    fetch(youtubeSearchUrl)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { embedUrl?: string } | null) => {
+        if (cancelled || !data?.embedUrl) return;
+        // Skip if already has a YouTube source (hardcoded override)
+        const alreadyHasYt = allSources.some((s) => s.url.includes("youtube.com"));
+        if (alreadyHasYt) return;
+        setDiscoveredYt({
+          name: "يوتيوب",
+          url: data.embedUrl,
+          reachable: true,
+          latencyMs: 1,
+        });
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [youtubeSearchUrl]);
+
+  // ── Inject discovered YouTube into results when found ──────────────────────
+  useEffect(() => {
+    if (!discoveredYt) return;
+    setResults((prev) => {
+      // Don't duplicate
+      if (prev.some((r) => r.url.includes("youtube.com"))) return prev;
+      const next = [discoveredYt, ...prev];
+      // Auto-switch to YouTube only if user hasn't manually picked something else
+      if (!userPickedRef.current) {
+        setActiveIdx(0);
+        setIframeStatus("wait");
+        setVideoDetected(false);
+        setIframeUnlocked(false);
+      }
+      return next;
+    });
+  }, [discoveredYt]);
 
   // ── Reset when source changes ──────────────────────────────────────────────
   useEffect(() => {
@@ -144,6 +193,7 @@ export function Player({ embedUrl, title, sources }: PlayerProps) {
   }, []);
 
   const handleManualSwitch = useCallback((idx: number) => {
+    userPickedRef.current = true;
     setVideoDetected(false);
     setActiveIdx(idx);
   }, []);

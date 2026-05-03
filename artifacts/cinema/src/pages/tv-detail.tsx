@@ -19,6 +19,7 @@ export default function TvDetail() {
     embedUrl: string;
     embedSources: { name: string; url: string }[];
     title: string;
+    youtubeSearchUrl: string;
   } | null>(null);
 
   const { data: tv, isLoading, error } = useGetTvDetails(Number(id), {
@@ -155,6 +156,7 @@ export default function TvDetail() {
                           embedUrl: ep.embedUrl,
                           embedSources: ep.embedSources,
                           title: `${tv.name} — ${ep.name}`,
+                          youtubeSearchUrl: `/api/youtube/tv/${id}/${ep.seasonNumber}/${ep.episodeNumber}`,
                         })}
                         className="rounded-full w-14 h-14 bg-primary hover:bg-primary/90 text-primary-foreground shadow-xl"
                       >
@@ -203,6 +205,7 @@ export default function TvDetail() {
               embedUrl={selectedEpisode.embedUrl}
               sources={selectedEpisode.embedSources}
               title={selectedEpisode.title}
+              youtubeSearchUrl={selectedEpisode.youtubeSearchUrl}
             />
           )}
         </DialogContent>
